@@ -70,6 +70,18 @@
       "tools": {
         "title": "Career & Life Tools",
         "description": "Free Work Buckle tools for job seekers: match your skills to open roles in Cyprus and build a professional CV in minutes."
+      },
+      "cv_builder": {
+        "title": "Free CV Builder",
+        "description": "Build your CV in 6 steps, choose from 11 templates and download it as a PDF. Free, with no account, and your details stay on your device."
+      },
+      "cv_builder_templates": {
+        "title": "Choose a CV template",
+        "description": "Pick a design. You can change it at any time while you edit, and your details stay as they are."
+      },
+      "cv_builder_edit": {
+        "title": "Edit your CV",
+        "description": "Build your CV in 6 steps, choose from 11 templates and download it as a PDF. Free, with no account, and your details stay on your device."
       }
     }
   },
@@ -609,7 +621,8 @@
         },
         "cv_builder": {
           "title": "CV Builder",
-          "description": "Create a clean, professional CV step by step and download it ready to send with your applications."
+          "description": "Create a clean, professional CV step by step and download it ready to send with your applications.",
+          "cta": "Build your CV"
         }
       }
     }
@@ -846,5 +859,376 @@
     "badge": "Maintenance",
     "title": "We’ll be back soon",
     "description": "The site is down for scheduled maintenance. Please check back shortly."
+  },
+  "cvBuilder": {
+    "start": {
+      "eyebrow": "Free CV Builder",
+      "title": "Build your CV and download it as a PDF.",
+      "text": "Free, with no account to create. Everything you type stays in this browser on this device.",
+      "optionsTitle": "Get started in one of two ways",
+      "new": {
+        "title": "Create a new CV",
+        "text": "Choose a template, then add your details one step at a time with a live preview.",
+        "action": "Start fresh",
+        "confirm": "Starting fresh deletes the CV saved in this browser. Continue?"
+      },
+      "resume": {
+        "title": "Continue your saved CV",
+        "text": "Pick up where you left off. Your draft is saved in this browser.",
+        "action": "Continue",
+        "empty": "There is no saved CV in this browser yet."
+      },
+      "stepsTitle": "Three steps to a finished CV",
+      "steps": [
+        {
+          "title": "Choose a template",
+          "text": "Eleven designs, each with plain, selectable text that the systems employers use to sort applications can read. Switch at any time."
+        },
+        {
+          "title": "Add your details",
+          "text": "Contact, profile, experience, education, skills and languages, with the preview updating as you type."
+        },
+        {
+          "title": "Download your PDF",
+          "text": "One click, with no sign-up and no payment. Your draft stays in this browser until you delete it."
+        }
+      ]
+    },
+    "templates": {
+      "eyebrow": "Free CV Builder",
+      "title": "Choose your template",
+      "lead": "Pick a design. You can change it at any time while you edit, and your details stay as they are.",
+      "choose": "Use this template",
+      "current": "Current template",
+      "photo": "With photo",
+      "items": [
+        {
+          "key": "harbour",
+          "name": "Harbour",
+          "text": "One column with clear section lines. Suits most jobs."
+        },
+        {
+          "key": "meridian",
+          "name": "Meridian",
+          "text": "A dark side column for your photo, contact details and skills."
+        },
+        {
+          "key": "summit",
+          "name": "Summit",
+          "text": "Your name in a dark band across the top, with your photo."
+        },
+        {
+          "key": "ledger",
+          "name": "Ledger",
+          "text": "A centred name and classic headings. Suits formal roles."
+        },
+        {
+          "key": "atlas",
+          "name": "Atlas",
+          "text": "An orange side column for your photo, contact details and languages."
+        },
+        {
+          "key": "compass",
+          "name": "Compass",
+          "text": "A compact single column that fits more on each page."
+        },
+        {
+          "key": "horizon",
+          "name": "Horizon",
+          "text": "An orange band with a large name and your photo, and dates on a timeline."
+        },
+        {
+          "key": "beacon",
+          "name": "Beacon",
+          "text": "A large name, with a dark column on the right for contact details and skills."
+        },
+        {
+          "key": "tide",
+          "name": "Tide",
+          "text": "A light side column for your photo and details. Clean and easy to read."
+        },
+        {
+          "key": "vector",
+          "name": "Vector",
+          "text": "One column with a large name and your jobs on a dated timeline."
+        },
+        {
+          "key": "keel",
+          "name": "Keel",
+          "text": "Your name on the left, contact details on the right, then one clear column."
+        }
+      ]
+    },
+    "editor": {
+      "loading": "Opening your CV…",
+      "title": "Your CV",
+      "saved": "Saved in this browser",
+      "changeTemplate": "Change template",
+      "preview": "Preview",
+      "previewTitle": "Preview of your CV",
+      "close": "Close",
+      "stepsLabel": "CV steps",
+      "back": "Back",
+      "next": "Next",
+      "steps": [
+        {
+          "key": "contact",
+          "label": "Contact",
+          "title": "How employers can reach you",
+          "text": "Only your first and last name are required. Add anything else you want on your CV."
+        },
+        {
+          "key": "profile",
+          "label": "Profile",
+          "title": "Your profile",
+          "text": "Three or four sentences: who you are, your experience and the job you want next."
+        },
+        {
+          "key": "experience",
+          "label": "Experience",
+          "title": "Your work experience",
+          "text": "Start with your current or most recent job. Write one duty or result per line: each becomes a bullet point."
+        },
+        {
+          "key": "education",
+          "label": "Education",
+          "title": "Education and certificates",
+          "text": "Schools, courses and training, then any certificates or licences, such as a driving licence."
+        },
+        {
+          "key": "skills",
+          "label": "Skills",
+          "title": "Skills and languages",
+          "text": "List the skills that matter for the job you want, and every language you speak."
+        },
+        {
+          "key": "finish",
+          "label": "Download",
+          "title": "Your CV is ready to download",
+          "text": "Check the preview. You can still go back to any step or change the template."
+        }
+      ],
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "headline": "Job title you want",
+        "email": "Email",
+        "phone": "Phone",
+        "city": "City",
+        "country": "Country",
+        "website": "LinkedIn or website",
+        "photo": "Photo",
+        "photoAdd": "Add a photo",
+        "photoChange": "Change photo",
+        "photoRemove": "Remove photo",
+        "photoHint": "JPG or PNG. Only templates marked “With photo” show it.",
+        "photoError": "This file could not be read as a photo. Try a JPG or PNG.",
+        "summary": "Profile",
+        "role": "Job title",
+        "employer": "Employer",
+        "start": "Start",
+        "end": "End",
+        "datePlaceholder": "MM/YYYY",
+        "current": "I work here now",
+        "description": "Duties and results",
+        "descriptionHint": "Type a duty or result, then press Enter for the next one.",
+        "courseHint": "Type what you studied, then press Enter for the next point.",
+        "summaryPlaceholder": "Write three or four sentences about yourself, or pick a suggestion.",
+        "line": "line",
+        "qualification": "Qualification or course",
+        "school": "School, college or university",
+        "certificate": "Certificate or licence",
+        "issuer": "Issued by",
+        "year": "Year",
+        "skill": "Add a skill",
+        "skillHint": "Type a skill, then press Enter or Add.",
+        "language": "Language",
+        "level": "Level"
+      },
+      "lists": {
+        "experience": {
+          "title": "Jobs",
+          "add": "Add a job",
+          "untitled": "New job",
+          "empty": "No jobs added yet."
+        },
+        "education": {
+          "title": "Education",
+          "add": "Add education",
+          "untitled": "New education",
+          "empty": "No education added yet."
+        },
+        "certificates": {
+          "title": "Certificates and licences",
+          "add": "Add a certificate",
+          "untitled": "New certificate",
+          "empty": "No certificates added yet."
+        },
+        "languages": {
+          "title": "Languages",
+          "add": "Add a language",
+          "untitled": "New language",
+          "empty": "No languages added yet."
+        }
+      },
+      "skillsTitle": "Skills",
+      "skillsEmpty": "No skills added yet.",
+      "actions": {
+        "remove": "Remove",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "add": "Add"
+      },
+      "assist": {
+        "panelLabel": "Suggestions",
+        "count": "{count} suggestions for {title}",
+        "loading": "Loading suggestions…",
+        "searchLabel": {
+          "summary": "Search job titles",
+          "duties": "Search job titles",
+          "education": "Search courses",
+          "skills": "Search job titles"
+        },
+        "paneIntro": {
+          "summary": "Write your own profile, or add one of the profiles written for the job you want.",
+          "duties": "Write your own bullet points to describe your role, or add suggestions written for your job title.",
+          "education": "Write your own points about the course, or add suggestions written for it."
+        },
+        "empty": {
+          "summary": "Type the job you want to see profile suggestions.",
+          "duties": "Type a job title to see suggestions.",
+          "education": "Type a qualification or course to see suggestions.",
+          "skills": "Type a job title to see skills."
+        },
+        "noMatch": {
+          "summary": "No ready profiles for this job yet. Try a similar job title from the list.",
+          "duties": "No ready suggestions for this job title yet. Try a similar one from the list, such as Waiter or Cleaner.",
+          "education": "No ready suggestions for this course yet. Try a similar one from the list, such as Hospitality or Nursing.",
+          "skills": "No ready skills for this job title yet. Try a similar one from the list."
+        },
+        "check": "Pick only what is true for you.",
+        "privacy": "Built into this site, so nothing you search for is sent anywhere."
+      },
+      "finish": {
+        "download": "Download PDF",
+        "preparing": "Preparing your PDF…",
+        "done": "Your PDF has been downloaded.",
+        "failed": "The PDF could not be created. Try again, or use another browser.",
+        "nameRequired": "Add your first and last name in the Contact step before you download.",
+        "goToContact": "Go to Contact",
+        "privacy": "Your CV is saved in this browser only. Work Buckle keeps a copy only if you send it to us.",
+        "delete": "Delete my CV",
+        "deleteConfirm": "Delete your CV from this browser? This cannot be undone."
+      }
+    },
+    "document": {
+      "namePlaceholder": "Your name",
+      "profile": "Profile",
+      "experience": "Work experience",
+      "education": "Education",
+      "certificates": "Certificates and licences",
+      "skills": "Skills",
+      "languages": "Languages",
+      "contact": "Contact",
+      "present": "Present",
+      "levels": {
+        "native": "Native",
+        "c2": "C2 Proficient",
+        "c1": "C1 Advanced",
+        "b2": "B2 Upper intermediate",
+        "b1": "B1 Intermediate",
+        "a2": "A2 Elementary",
+        "a1": "A1 Beginner"
+      }
+    },
+    "sample": {
+      "personal": {
+        "firstName": "Sofia",
+        "lastName": "Andreou",
+        "headline": "Hotel Front Office Supervisor",
+        "email": "sofia.andreou@example.com",
+        "phone": "+357 99 123456",
+        "city": "Larnaca",
+        "country": "Cyprus",
+        "website": "linkedin.com/in/example"
+      },
+      "summary": "Front office supervisor with 7 years in 4- and 5-star hotels. Leads a team of 6, handles up to 120 arrivals a day and trains new staff on the property system.",
+      "experience": [
+        {
+          "role": "Front Office Supervisor",
+          "employer": "Seaside Resort",
+          "city": "Larnaca",
+          "start": "04/2021",
+          "current": true,
+          "description": "Lead a team of 6 receptionists across 3 shifts\nCut average check-in time from 9 to 5 minutes\nTrain new staff on the property system"
+        },
+        {
+          "role": "Receptionist",
+          "employer": "City Hotel",
+          "city": "Nicosia",
+          "start": "06/2017",
+          "end": "03/2021",
+          "current": false,
+          "description": "Handled up to 120 arrivals a day\nManaged group bookings and invoices"
+        }
+      ],
+      "education": [
+        {
+          "qualification": "Diploma in Hospitality Management",
+          "school": "Hospitality College",
+          "city": "Nicosia",
+          "start": "2015",
+          "end": "2017"
+        }
+      ],
+      "certificates": [
+        {
+          "name": "Driving licence, category B",
+          "issuer": "Road Transport Department",
+          "year": "2016"
+        }
+      ],
+      "skills": [
+        "Opera PMS",
+        "Guest relations",
+        "Team leadership",
+        "Group bookings",
+        "Cash handling"
+      ],
+      "languages": [
+        {
+          "name": "Greek",
+          "level": "native"
+        },
+        {
+          "name": "English",
+          "level": "c1"
+        },
+        {
+          "name": "German",
+          "level": "b1"
+        }
+      ]
+    },
+    "send": {
+      "title": "Send your CV to Work Buckle",
+      "text": "Looking for work in Cyprus? Send your CV to our recruitment team. It reaches us as a PDF, and we reply to the email address on your CV.",
+      "emailRequired": "Add your email address in the Contact step so our team can reply.",
+      "goToContact": "Go to Contact",
+      "consent": "I agree to Work Buckle keeping my CV and contact details to match me with jobs.",
+      "privacyNotice": "Privacy notice",
+      "send": "Send my CV",
+      "sending": "Sending your CV…",
+      "success": "Your CV has been sent. Our recruitment team will reply by email.",
+      "failed": "Your CV could not be sent. Try again, or download the PDF and email it to us.",
+      "consentRequired": "Tick the box so we can receive your CV.",
+      "captchaRequired": "Complete the security check, then send again."
+    },
+    "datePicker": {
+      "open": "Choose month and year",
+      "previousYear": "Previous year",
+      "nextYear": "Next year",
+      "yearOnly": "Year only"
+    }
   }
 }

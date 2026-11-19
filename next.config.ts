@@ -5,15 +5,19 @@ import createNextIntlPlugin from 'next-intl/plugin';
 // third party is Cloudflare Turnstile (the captcha on the public forms, its
 // script and its frame); add a source here before adding another.
 // 'unsafe-inline' scripts stay until nonces are worth giving up static rendering
-// for. External https image URLs are allowed because admins can type them in.
+// for. 'wasm-unsafe-eval' lets the CV Builder's PDF renderer (@react-pdf/renderer)
+// compile its WebAssembly layout engine; it does not allow eval() of JavaScript.
+// The engine loads that WebAssembly by fetching a data: URL, hence data: in
+// connect-src (a data: URL makes no network request).
+// External https image URLs are allowed because admins can type them in.
 // tests/e2e/csp.spec.ts fails on any violation, so a missing source shows up there.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' data:",
   "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
