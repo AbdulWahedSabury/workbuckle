@@ -118,6 +118,17 @@ function publicJobsWhere({
   };
 }
 
+/** Published jobs by id, in the order of `ids` (e.g. best match first). Unknown or unpublished ids are left out. */
+export async function getPublishedJobSummaries(ids: string[], locale: string): Promise<PublicJobSummary[]> {
+  if (ids.length === 0) return [];
+  const rows = await prisma.job.findMany({
+    where: { id: { in: ids }, status: PUBLIC_STATUS },
+    select: summarySelect(locale),
+  });
+  const byId = new Map(rows.map((row) => [row.id, toSummary(row, locale)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
 /** One page of published jobs, newest first; the page's rows and its total are fetched concurrently. */
 export async function listPublishedJobsPage(
   params: JobsListParams,

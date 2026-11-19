@@ -72,13 +72,20 @@ async function docxText(buffer: Buffer): Promise<string | null> {
  * empty file. Download and parse errors are thrown for the caller to log.
  */
 export async function extractCvText(objectPath: string): Promise<string | null> {
-  const ext = objectPath.split('.').pop()?.toLowerCase();
+  const ext = objectPath.split('.').pop()?.toLowerCase() ?? '';
   if (ext !== 'pdf' && ext !== 'docx') return null;
 
   const { data, error } = await getSupabaseAdmin().storage.from(CV_BUCKET).download(objectPath);
   if (error) throw error;
-  const buffer = Buffer.from(await data.arrayBuffer());
+  return cvTextFromBytes(Buffer.from(await data.arrayBuffer()), ext);
+}
 
+/**
+ * Plain text of a CV already in memory (checked with readCvFile), or null when
+ * there is none to read: a .doc, a scanned PDF or an empty file.
+ */
+export async function cvTextFromBytes(buffer: Buffer, ext: string): Promise<string | null> {
+  if (ext !== 'pdf' && ext !== 'docx') return null;
   const raw = ext === 'pdf' ? await pdfText(new Uint8Array(buffer)) : await docxText(buffer);
   if (raw === null) return null;
   const text = normalizeText(raw).slice(0, MAX_CV_TEXT_CHARS);

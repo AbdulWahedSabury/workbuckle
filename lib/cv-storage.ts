@@ -28,23 +28,33 @@ export class InvalidCvFileError extends Error {
 }
 
 /**
+ * A CV's bytes, once its contents are checked against its extension. The name
+ * and type a browser sends are attacker-controlled, so this runs before the
+ * file is stored or parsed. Throws InvalidCvFileError on a mismatch.
+ */
+export async function readCvFile(file: File): Promise<{ ext: string; bytes: Buffer; contentType: string }> {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const type = CV_TYPES.get(ext);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (!type || !type.signature.every((byte, i) => bytes[i] === byte)) throw new InvalidCvFileError();
+  return { ext, bytes, contentType: type.contentType };
+}
+
+/**
  * Uploads a CV and returns its object key and URL. Used by the admin candidate
  * form and the public application form. Callers validate the file first
  * (cvFileSchema); the contents are checked here because the name and type a
  * browser sends are attacker-controlled. Throws InvalidCvFileError on a mismatch.
  */
 export async function uploadCv(file: File): Promise<{ path: string; url: string }> {
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  const type = CV_TYPES.get(ext);
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (!type || !type.signature.every((byte, i) => bytes[i] === byte)) throw new InvalidCvFileError();
+  const { ext, bytes, contentType } = await readCvFile(file);
 
   const path = `${new Date().getFullYear()}/${randomUUID()}.${ext}`;
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase.storage
     .from(CV_BUCKET)
-    .upload(path, bytes, { contentType: type.contentType, upsert: false });
+    .upload(path, bytes, { contentType, upsert: false });
   if (error) throw error;
 
   return { path, url: supabase.storage.from(CV_BUCKET).getPublicUrl(path).data.publicUrl };
