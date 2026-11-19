@@ -66,6 +66,10 @@
         "description": "{title} in {location} at {client}. Apply through Work Buckle.",
         "not_found": "Job not found",
         "apply_title": "Apply: {title}"
+      },
+      "tools": {
+        "title": "Career & Life Tools",
+        "description": "Free Work Buckle tools for job seekers: match your skills to open roles in Cyprus and build a professional CV in minutes."
       }
     }
   },
@@ -73,6 +77,7 @@
     "home": "Home",
     "about": "About",
     "jobs": "Jobs",
+    "tools": "Career & Life Tools",
     "contact": "Contact",
     "terms": "Terms and Conditions",
     "privacy": "Privacy Policy",
@@ -585,6 +590,26 @@
           "email": "Email",
           "phone": "Phone",
           "address": "Address"
+        }
+      }
+    },
+    "tools": {
+      "hero_eyebrow": "Career & Life Tools",
+      "title": "Tools that move your career forward",
+      "description": "Find the roles that fit you best and present yourself at your strongest. Practical tools built for job seekers coming to work in Cyprus.",
+      "hero_image_alt": "Person typing on a keyboard next to a laptop on a wooden desk",
+      "list_eyebrow": "What you get",
+      "list_title": "Two tools, one goal: the right job",
+      "list_description": "Start with what you already have. We help you find the match and make the first impression count.",
+      "coming_soon": "Coming soon",
+      "items": {
+        "job_matching": {
+          "title": "Job Matching",
+          "description": "Tell us about your skills and experience and see the open positions that fit you best, ranked by how well you match."
+        },
+        "cv_builder": {
+          "title": "CV Builder",
+          "description": "Create a clean, professional CV step by step and download it ready to send with your applications."
         }
       }
     }

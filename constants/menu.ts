@@ -17,4 +17,8 @@ export const NAV_LINKS: Menu = [
     label: 'jobs',
     href: '/jobs',
   },
+  {
+    label: 'tools',
+    href: '/tools',
+  },
 ];
