@@ -5,7 +5,7 @@
       "quick_links": "Quick Links",
       "support": "Customer Support",
       "follow_us": "Follow us",
-      "about": "Workbuckle – Connecting hospitality professionals with exciting career opportunities across Europe. Your trusted partner in recruitment and career development.",
+      "about": "Work Buckle connects job seekers with employers across Cyprus and Europe, in every industry. Your trusted partner in recruitment and career development.",
       "copyright": "© {year} Work Buckle. All rights reserved.",
       "columns": {
         "candidates": "For candidates",
@@ -31,9 +31,9 @@
   "Metadata": {
     "home": {
       "title": "Work buckle",
-      "description": "Join prestigious 5-star hotels and luxury resorts in Limassol and Nicosia. Full EU working rights, competitive compensation, and structured accommodation support included",
+      "description": "Discover open roles with trusted employers across Cyprus, in every industry and at every career level. Apply in minutes and get support from your first application to your first day.",
       "keywords": {
-        "jobs": "Waiters, Barista, accountant"
+        "jobs": "Jobs in Cyprus, careers, recruitment"
       }
     },
     "site": {
@@ -51,7 +51,7 @@
       },
       "jobs": {
         "title": "Jobs",
-        "description": "Search and filter open hospitality roles across Cyprus.",
+        "description": "Search and filter open roles across Cyprus, in every industry.",
         "campaign_title": "{campaign} – Jobs"
       },
       "privacy": {
@@ -136,7 +136,7 @@
         "reasons": {
           "leadership": {
             "title": "25 Years of Proven Market Leadership",
-            "description": "Proven track record in luxury hospitality and key industry sectors across Cyprus."
+            "description": "Proven track record across a wide range of industries in Cyprus."
           },
           "support": {
             "title": "360° Support for Candidates & Employers",
@@ -176,7 +176,7 @@
         "title": "How We Serve Our Partners & Candidates",
         "employers": {
           "title": "For Employers: Tailored Workforce Solutions",
-          "text": "Finding the right personnel for luxury hospitality and high-stakes operations requires more than matching keywords on a resume.",
+          "text": "Finding the right people for your team, in any industry, takes more than matching keywords on a CV.",
           "points": [
             "Deep Industry Knowledge: 25 years of market intelligence ensures precise candidate selection aligned with your brand standards.",
             "End-to-End Screening: We vet and pre-screen candidates for skill, mindset, and cultural fit before they ever reach your interview room.",
@@ -240,13 +240,13 @@
           }
         },
         "headline": [
-          "Build Your Career in",
-          "<accent>Paradise:</accent>",
-          "Luxury Hospitality",
-          "Jobs in",
-          "Cyprus"
+          "Find Your Next Job",
+          "in <accent>Cyprus:</accent>",
+          "Opportunities",
+          "in Every",
+          "Industry"
         ],
-        "body": "Join prestigious 5-star hotels and luxury resorts in Limassol and Nicosia. Full EU working rights, competitive compensation, and structured accommodation support included",
+        "body": "Discover open roles with trusted employers across Cyprus, in every industry and at every career level. Apply in minutes and get support from your first application to your first day.",
         "cta": {
           "label": "Explore Available Roles & Apply "
         },
@@ -266,7 +266,7 @@
       },
       "why_cyprus": {
         "eyebrow": "Why Cyprus?",
-        "title": "Why Choose Cyprus for Your Hospitality Career?",
+        "title": "Why Build Your Career in Cyprus?",
         "description": "Moving to a new country is a major step. As an EU citizen, working in Cyprus provides seamless integration combined with an exceptional quality of life.",
         "steps": [
           {
@@ -280,7 +280,7 @@
           },
           {
             "title": "World-Class Employers",
-            "description": "Gain experience in top-tier luxury hotels, 5-star resorts, and fine-dining establishments in Europe.",
+            "description": "Gain experience with leading companies across Cyprus, from international firms to established local businesses.",
             "img": "/images/why_cyprus/World-Class.jpg",
             "accents": [
               "/images/why_cyprus/accents/hotel.png",
@@ -318,7 +318,7 @@
         },
         "employer_interview": {
           "title": "Employer Interview",
-          "description": "Meet directly with the hiring managers at the luxury resorts in Limassol or Nicosia."
+          "description": "Meet the hiring managers directly, in person or online."
         },
         "offer_arrival": {
           "title": "Offer & Arrival",
@@ -332,15 +332,15 @@
         "items": {
           "relocation": {
             "title": "RELOCATION\nASSISTANCE",
-            "description": "Free transfer from Larnaca or Paphos airport upon arrival."
+            "description": "Free transfer from Larnaca or Paphos airport on arrival, for selected positions."
           },
           "accommodation": {
             "title": "ACCOMMODATION\n& MEALS",
-            "description": "Shared or private accommodation near the workplace plus duty meals included."
+            "description": "Shared or private accommodation and meals included with selected positions."
           },
           "salaries": {
             "title": "COMPETITIVE\nSALARIES",
-            "description": "Monthly base pay + tips/bonuses, social security coverage, and paid leave."
+            "description": "Monthly base pay plus bonuses where applicable, social security coverage and paid leave."
           },
           "growth": {
             "title": "PROFESSIONAL\nGROWTH",
@@ -450,7 +450,7 @@
       "eyebrow": "Legal",
       "title": "Privacy policy",
       "updated": "Last updated: {date}",
-      "updated_date": "Oct 09, 2026",
+      "updated_date": "Nov 20, 2026",
       "intro": "Your privacy matters to us. This policy explains what personal information Work Buckle collects when you browse our website, apply for a job or get in touch, how we use it, and the choices you have.",
       "toc": "On this page",
       "sections": {
@@ -468,7 +468,7 @@
           "title": "How we use your information",
           "body": "We use your personal information for recruitment purposes and to run our service, including to:",
           "items": [
-            "Review your application and match you with suitable hospitality roles.",
+            "Review your application and match you with suitable roles.",
             "Contact you about interviews, job offers, relocation and onboarding.",
             "Reply to enquiries and provide support.",
             "Keep our website secure and meet our legal obligations."
@@ -478,7 +478,7 @@
           "title": "Sharing personal information",
           "body": "We never sell your personal information. We only share it when it is necessary to help you find work, and only with:",
           "items": [
-            "Employers and hotels you have applied to, or that we put you forward to with your consent.",
+            "Employers you have applied to, or that we put you forward to with your consent.",
             "Trusted service providers who process data on our behalf, such as our applicant tracking system, file storage and email providers.",
             "Public authorities, where we are required to by law, for example for work permit or visa processes.",
             "A successor business, if Work Buckle is ever reorganised or acquired."
@@ -525,8 +525,8 @@
       "eyebrow": "Legal",
       "title": "Terms and conditions",
       "updated": "Last updated: {date}",
-      "updated_date": "Oct 12, 2026",
-      "intro": "These terms explain the rules for using the Work Buckle website and our recruitment services, whether you are looking for your next role in hospitality or hiring for your team. Please read them carefully before you apply for a job or get in touch.",
+      "updated_date": "Nov 20, 2026",
+      "intro": "These terms explain the rules for using the Work Buckle website and our recruitment services, whether you are looking for your next role or hiring for your team. Please read them carefully before you apply for a job or get in touch.",
       "toc": "On this page",
       "sections": {
         "acceptance": {
@@ -535,9 +535,9 @@
         },
         "services": {
           "title": "Our services",
-          "body": "Work Buckle is a recruitment agency based in Cyprus that connects hospitality professionals with employers across Cyprus and Europe. Our services include:",
+          "body": "Work Buckle is a recruitment agency based in Cyprus that connects job seekers with employers across Cyprus and Europe, in every industry. Our services include:",
           "items": [
-            "Publishing job openings on behalf of hotels, resorts and other employers.",
+            "Publishing job openings on behalf of employers.",
             "Reviewing applications and putting suitable candidates forward to employers.",
             "Arranging interviews and keeping candidates and employers updated throughout the process.",
             "Supporting successful candidates with relocation, accommodation and onboarding where offered."
@@ -715,7 +715,7 @@
   "components": {
     "cta_banner": {
       "title": "Begin your new journey with us",
-      "body": "Build Your Career in Paradise: Luxury Hospitality Jobs in Cyprus.",
+      "body": "Find your next job in Cyprus, in every industry.",
       "cta": "Browse Jobs"
     },
     "carousel": {
