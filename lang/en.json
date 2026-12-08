@@ -99,7 +99,8 @@
     "terms": "Terms and Conditions",
     "privacy": "Privacy Policy",
     "menu": "Menu",
-    "categories": "categories"
+    "categories": "categories",
+    "cookie_settings": "Cookie settings"
   },
   "pages": {
     "contact": {
@@ -510,7 +511,7 @@
         },
         "cookies": {
           "title": "Cookies",
-          "body": "Our public website does not use advertising or tracking cookies. We only use strictly necessary cookies, for example to keep authorised team members signed in to our admin area and to remember the language you chose."
+          "body": "We use strictly necessary cookies, for example to keep authorised team members signed in to our admin area and to remember the language you chose. With your consent, we also use Google Analytics cookies to measure how visitors use our website, through Google Tag Manager. These analytics cookies are only set after you accept them in our cookie banner, and you can change your choice at any time through \"Cookie settings\" at the bottom of every page. We do not use advertising cookies."
         },
         "changes": {
           "title": "Changes to this policy",
@@ -787,6 +788,13 @@
           "quote": "Filtering by experience level meant I only saw roles I was genuinely qualified for. It made switching industries feel manageable."
         }
       }
+    },
+    "cookie_consent": {
+      "title": "Cookies on Work Buckle",
+      "body": "We use Google Analytics cookies to understand how visitors use our site, so we can improve it. They are only set if you accept.",
+      "learn_more": "Privacy Policy",
+      "accept": "Accept analytics",
+      "reject": "Reject"
     }
   },
   "jobs": {

@@ -1,9 +1,11 @@
 import { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
-// Enforced: anything outside this list is blocked by the browser. The only
-// third party is Cloudflare Turnstile (the captcha on the public forms, its
-// script and its frame); add a source here before adding another.
+// Enforced: anything outside this list is blocked by the browser. Third
+// parties: Cloudflare Turnstile (the captcha on the public forms, its script
+// and its frame) and Google Tag Manager with GA4 (script and measurement
+// requests; images are covered by img-src https:). Add a source here before
+// adding another.
 // 'unsafe-inline' scripts stay until nonces are worth giving up static rendering
 // for. 'wasm-unsafe-eval' lets the CV Builder's PDF renderer (@react-pdf/renderer)
 // compile its WebAssembly layout engine; it does not allow eval() of JavaScript.
@@ -13,11 +15,11 @@ import createNextIntlPlugin from 'next-intl/plugin';
 // tests/e2e/csp.spec.ts fails on any violation, so a missing source shows up there.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self' data:",
+  "connect-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",

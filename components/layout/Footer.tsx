@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import CookieSettingsButton from "@/components/analytics/CookieSettingsButton";
 import FadeUp from "@/components/motion/FadeUp";
 import RevealSection from "@/components/motion/RevealSection";
 import FooterLinkColumns from "@/components/layout/FooterLinkColumns";
@@ -40,6 +41,7 @@ export default function Footer() {
             <Link href="/terms" className="hover:text-ink">
                 {n('terms')}
             </Link>
+            <CookieSettingsButton />
           </p>
         </div>
       </div>

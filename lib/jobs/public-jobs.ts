@@ -118,6 +118,15 @@ function publicJobsWhere({
   };
 }
 
+/** Every published job's id and last change, for sitemap.xml. */
+export async function listPublishedJobsForSitemap(): Promise<{ id: string; updatedAt: Date }[]> {
+  return prisma.job.findMany({
+    where: { status: PUBLIC_STATUS },
+    select: { id: true, updatedAt: true },
+    orderBy: { updatedAt: 'desc' },
+  });
+}
+
 /** Published jobs by id, in the order of `ids` (e.g. best match first). Unknown or unpublished ids are left out. */
 export async function getPublishedJobSummaries(ids: string[], locale: string): Promise<PublicJobSummary[]> {
   if (ids.length === 0) return [];

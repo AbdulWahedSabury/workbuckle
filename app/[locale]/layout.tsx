@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import CookieConsent from "@/components/analytics/CookieConsent";
+import GoogleTagManager from "@/components/analytics/GoogleTagManager";
 import MaintenanceNotice from "@/components/layout/MaintenanceNotice";
 import SiteShell from "@/components/layout/SiteShell";
 import { routing } from "@/i18n/routing";
@@ -17,5 +19,11 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[lo
   const maintenance = await getMaintenance();
   if (maintenance.on) return <MaintenanceNotice message={maintenance.message} />;
 
-  return <SiteShell>{children}</SiteShell>;
+  return (
+    <>
+      <GoogleTagManager />
+      <SiteShell>{children}</SiteShell>
+      <CookieConsent />
+    </>
+  );
 }
