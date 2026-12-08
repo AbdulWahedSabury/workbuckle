@@ -2,7 +2,6 @@
 // common jobs, and lines for common courses. Free, instant and private: it ships with the site,
 // so nothing the visitor searches for is sent anywhere.
 // Usage:
-//   hasCvSuggestions(locale)                                  // whether panels show at all
 //   const library = await loadCvSuggestionLibrary(locale);    // null for a language without one
 //   findCvSuggestions(library, "duties", "Head chef")         // { key, title, items } or null
 //   libraryTitles(library, "duties")                          // titles, for the search list
@@ -22,16 +21,13 @@ export type CvSuggestionLibrary = typeof en;
 
 export type CvSuggestionMatch = { key: string; title: string; items: string[] };
 
-/** Each language's library, loaded on first use. Greek has none until approved copy exists. */
+/** Each language's library, loaded on first use. Greek has none: its panels use AI suggestions. */
 const LOADERS: Record<Locale, (() => Promise<CvSuggestionLibrary>) | null> = {
   en: () => import("@/lang/cv-suggestions/en.json").then((module) => module.default),
   el: null,
 };
 
 const loaded = new Map<Locale, Promise<CvSuggestionLibrary | null>>();
-
-/** Whether this language has a library. Without one the editor shows no suggestion panels. */
-export const hasCvSuggestions = (locale: Locale): boolean => LOADERS[locale] !== null;
 
 /** The library for this language (fetched once per visit), or null when there is none. */
 export const loadCvSuggestionLibrary = (locale: Locale): Promise<CvSuggestionLibrary | null> => {

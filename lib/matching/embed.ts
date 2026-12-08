@@ -1,41 +1,51 @@
 import 'server-only';
-import os from 'node:os';
-import path from 'node:path';
-import { env, pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers';
-import { EMBEDDING_DIMENSIONS, chunkWords, meanNormalized } from './vector';
+import { EMBEDDING_DIMENSIONS, truncateWords } from './vector';
 
-const MODEL = 'Xenova/all-MiniLM-L6-v2';
+// CV and job vectors come from OpenAI's embeddings API. The API is called once
+// per save (a job or a CV), never per search: matching itself is a pgvector
+// query. `dimensions` keeps the vector at 384 numbers, the size of the
+// vector(384) columns, so the database and every query stay as they are.
+const OPENAI_URL = 'https://api.openai.com/v1/embeddings';
+const MODEL = process.env.OPENAI_EMBEDDING_MODEL ?? 'text-embedding-3-small';
+const TIMEOUT_MS = 20_000;
+const RETRY_DELAY_MS = 2_000;
 
-// The model (about 23 MB, quantized) downloads once per server and is cached on
-// disk. The package's default cache sits inside node_modules, which is read-only
-// on serverless hosts, so it goes in the temp directory unless overridden.
-env.cacheDir = process.env.TRANSFORMERS_CACHE_DIR ?? path.join(os.tmpdir(), 'transformers-cache');
+interface EmbeddingResponse {
+  data?: { embedding?: number[] }[];
+}
 
-// One model per server process, loaded on first use and shared by every request.
-let extractor: Promise<FeatureExtractionPipeline> | null = null;
-
-function getExtractor(): Promise<FeatureExtractionPipeline> {
-  extractor ??= pipeline('feature-extraction', MODEL, { dtype: 'q8' }).catch((error: unknown) => {
-    extractor = null; // Let the next call retry (e.g. after a failed download).
-    throw error;
-  });
-  return extractor;
+/** POSTs to the embeddings API, retrying once on a rate limit or server error. */
+async function postEmbedding(input: string, apiKey: string): Promise<Response> {
+  const send = () =>
+    fetch(OPENAI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ model: MODEL, input, dimensions: EMBEDDING_DIMENSIONS, encoding_format: 'float' }),
+    });
+  const first = await send();
+  if (first.status !== 429 && first.status < 500) return first;
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  return send();
 }
 
 /**
  * A unit-length 384-number vector for `text`, or null when there's no text.
- * Long text is embedded in chunks and averaged, since the model reads only the
- * first ~256 word pieces of each input.
+ * Text past MAX_EMBED_WORDS is dropped; throws if the API fails.
  */
 export async function embedText(text: string): Promise<number[] | null> {
-  const chunks = chunkWords(text);
-  if (chunks.length === 0) return null;
+  const input = truncateWords(text);
+  if (!input) return null;
 
-  const model = await getExtractor();
-  const output = await model(chunks, { pooling: 'mean', normalize: true });
-  const vectors = output.tolist() as number[][];
-  if (vectors[0]?.length !== EMBEDDING_DIMENSIONS) {
-    throw new Error(`${MODEL} returned ${vectors[0]?.length ?? 0} dimensions, expected ${EMBEDDING_DIMENSIONS}.`);
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error('OPENAI_API_KEY is not set.');
+
+  const response = await postEmbedding(input, apiKey);
+  if (!response.ok) throw new Error(`OpenAI returned ${response.status}: ${(await response.text()).slice(0, 300)}`);
+
+  const vector = ((await response.json()) as EmbeddingResponse).data?.[0]?.embedding;
+  if (vector?.length !== EMBEDDING_DIMENSIONS) {
+    throw new Error(`${MODEL} returned ${vector?.length ?? 0} dimensions, expected ${EMBEDDING_DIMENSIONS}.`);
   }
-  return meanNormalized(vectors);
+  return vector;
 }

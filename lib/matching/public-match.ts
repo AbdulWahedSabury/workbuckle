@@ -5,7 +5,7 @@ import { createAdminNotification } from '@/lib/admin/actions/notifications';
 import { formValues, isUniqueViolation } from '@/lib/admin/form';
 import { CAPTCHA_FIELD } from '@/lib/captcha/config';
 import { verifyCaptcha } from '@/lib/captcha/verify';
-import { InvalidCvFileError, readCvFile, removeCv, uploadCv } from '@/lib/cv-storage';
+import { InvalidCvFileError, cvFileHash, readCvFile, removeCv, uploadCv } from '@/lib/cv-storage';
 import { getPublishedJobSummaries } from '@/lib/jobs/public-jobs';
 import type { ApplicationErrorCode } from '@/lib/jobs/submit-application';
 import { prisma } from '@/lib/prisma';
@@ -14,12 +14,12 @@ import { getMaintenance } from '@/lib/site-settings';
 import { applicationSchema, cvFileSchema } from '@/schemas/AdminSchemas';
 import type { PublicJobSummary } from '@/types/job';
 import type { z } from 'zod';
-import { scheduleCandidateIndexing } from './indexing';
+import { scheduleCandidateIndexing, scheduleTalentProfile } from './indexing';
 import { matchPercent, toVectorLiteral } from './vector';
 
 // The public Job Matching tool (Mavromatis site, POST /api/match): a visitor
 // sends their details and CV, joins the talent pool, and sees the published
-// jobs their CV is closest to. The model and PDF reader load only when a CV
+// jobs their CV is closest to. The embedding client and PDF reader load only when a CV
 // arrives, as in indexing.ts.
 const loadEmbedText = async () => (await import('./embed')).embedText;
 const loadCvTextFromBytes = async () => (await import('./cv-text')).cvTextFromBytes;
@@ -85,8 +85,9 @@ export async function submitPublicMatch(
     throw error;
   }
 
-  const { text, vector } = await readAndEmbed(cv);
-  const saved = await savePerson(fields.data, file.data, { text, vector });
+  const indexed = await readAndEmbed(cv);
+  const { text, vector } = indexed;
+  const saved = await savePerson(fields.data, file.data, indexed);
   if (saved === 'upload_failed') return fail('upload_failed', 'We could not upload your CV. Please try again.');
 
   const matches = vector ? await rankJobs(vector, locale) : [];
@@ -98,15 +99,16 @@ export async function submitPublicMatch(
  * treated as "no vector yet" (text kept when it was read), so the person is
  * still saved and the background indexing can retry.
  */
-async function readAndEmbed(cv: Cv): Promise<{ text: string | null; vector: number[] | null; failed?: true }> {
+async function readAndEmbed(cv: Cv): Promise<Indexed> {
+  const hash = cvFileHash(cv.bytes);
   let text: string | null = null;
   try {
     text = await (await loadCvTextFromBytes())(cv.bytes, cv.ext);
     const vector = text ? await (await loadEmbedText())(text) : null;
-    return { text, vector };
+    return { text, vector, hash };
   } catch (error) {
     console.error('Job matching: could not read or embed an uploaded CV.', error);
-    return { text, vector: null, failed: true };
+    return { text, vector: null, hash, failed: true };
   }
 }
 
@@ -127,7 +129,8 @@ async function rankJobs(vector: number[], locale: string): Promise<PublicJobMatc
   return jobs.map((job) => ({ ...job, match: matchPercent(similarity.get(job.id) ?? 0) }));
 }
 
-type Indexed = { text: string | null; vector: number[] | null; failed?: true };
+/** hash: SHA-256 of the CV file, so the talent profile can reuse a cached extraction. */
+type Indexed = { text: string | null; vector: number[] | null; hash: string; failed?: true };
 
 /**
  * Saves a new person to the talent pool with this CV. As on
@@ -196,8 +199,9 @@ async function storePerson(
 
 /**
  * Stores the text and vector computed for the visitor, so the person is
- * matched without a second run. If reading or the model failed, background
- * indexing retries instead.
+ * matched without a second run, then builds their anonymised talent pool
+ * profile in the background. If reading or the model failed, background
+ * indexing retries instead (and builds the profile itself).
  */
 async function storeIndex(personId: string, cvUrl: string, indexed: Indexed): Promise<void> {
   if (indexed.failed) {
@@ -207,8 +211,9 @@ async function storeIndex(personId: string, cvUrl: string, indexed: Indexed): Pr
   const literal = indexed.vector ? toVectorLiteral(indexed.vector) : null;
   await prisma.$executeRaw`
     UPDATE "candidates"
-    SET "cv_text" = ${indexed.text}, "embedding" = ${literal}::vector, "embedded_at" = now()
+    SET "cv_text" = ${indexed.text}, "cv_hash" = ${indexed.hash}, "embedding" = ${literal}::vector, "embedded_at" = now()
     WHERE "id" = ${personId}::uuid AND "cv_url" = ${cvUrl}`;
+  if (indexed.text) scheduleTalentProfile(personId);
 }
 
 const sameText = (a: string, b: string) =>

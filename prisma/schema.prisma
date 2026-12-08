@@ -232,44 +232,44 @@ model FaqTranslation {
 }
 
 model Job {
-  id               String           @id @default(uuid()) @db.Uuid
-  title            String           @db.VarChar(200)
-  salary           String           @db.VarChar(120)
-  clientId         String           @map("client_id") @db.Uuid
-  cityId           String           @map("city_id") @db.Uuid
-  jobTypeId        String           @map("type_id") @db.Uuid
-  jobCategoryId    String           @map("job_category_id") @db.Uuid
-  campaignId       String?          @map("campaign_id") @db.Uuid
-  experience       String           @db.VarChar(120)
+  id               String                      @id @default(uuid()) @db.Uuid
+  title            String                      @db.VarChar(200)
+  salary           String                      @db.VarChar(120)
+  clientId         String                      @map("client_id") @db.Uuid
+  cityId           String                      @map("city_id") @db.Uuid
+  jobTypeId        String                      @map("type_id") @db.Uuid
+  jobCategoryId    String                      @map("job_category_id") @db.Uuid
+  campaignId       String?                     @map("campaign_id") @db.Uuid
+  experience       String                      @db.VarChar(120)
   // Hiring capacity. Remaining = totalPositions - filledPositions (computed, never stored).
   // filledPositions only changes through the hire action, one per hire.
-  totalPositions   Int              @default(1) @map("total_positions")
-  filledPositions  Int              @default(0) @map("filled_positions")
-  description      String           @db.Text
-  responsibilities String           @db.Text
-  requirements     String           @db.Text
-  benefits         String           @db.Text
+  totalPositions   Int                         @default(1) @map("total_positions")
+  filledPositions  Int                         @default(0) @map("filled_positions")
+  description      String                      @db.Text
+  responsibilities String                      @db.Text
+  requirements     String                      @db.Text
+  benefits         String                      @db.Text
   // draft | published | closed — validated in schemas/AdminSchemas.ts.
-  status           String           @default("draft") @db.VarChar(20)
-  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
-  client           Client           @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  status           String                      @default("draft") @db.VarChar(20)
+  createdAt        DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  client           Client                      @relation(fields: [clientId], references: [id], onDelete: Restrict)
   // Restrict: a city, type or category that jobs still use can't be deleted.
-  city             City             @relation(fields: [cityId], references: [id], onDelete: Restrict)
-  jobType          JobType          @relation(fields: [jobTypeId], references: [id], onDelete: Restrict)
-  jobCategory      JobCategory      @relation(fields: [jobCategoryId], references: [id], onDelete: Restrict)
+  city             City                        @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  jobType          JobType                     @relation(fields: [jobTypeId], references: [id], onDelete: Restrict)
+  jobCategory      JobCategory                 @relation(fields: [jobCategoryId], references: [id], onDelete: Restrict)
   // Optional; deleting a campaign leaves its jobs in place, unassigned.
-  campaign         Campaign?        @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaign         Campaign?                   @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   // The role being hired for (Waiter, Bartender, ...). Required by the job form;
   // null only on jobs saved before positions existed. Applicants get it (CandidatePosition).
-  positionId       String?          @map("position_id") @db.Uuid
-  position         Position?        @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  positionId       String?                     @map("position_id") @db.Uuid
+  position         Position?                   @relation(fields: [positionId], references: [id], onDelete: Restrict)
   applications     JobApplication[]
   translations     JobTranslation[]
-  // CV matching (lib/matching): all-MiniLM-L6-v2 vector of the job's English text,
+  // CV matching (lib/matching): OpenAI text-embedding-3-small vector (384 dimensions) of the job's English text,
   // written in the background after every save. Read and written with raw SQL only.
   embedding        Unsupported("vector(384)")?
-  embeddedAt       DateTime?        @map("embedded_at") @db.Timestamptz(3)
+  embeddedAt       DateTime?                   @map("embedded_at") @db.Timestamptz(3)
 
   @@index([cityId])
   @@index([jobTypeId])
@@ -340,35 +340,60 @@ model CandidatePosition {
 
 /// A person, one per email address (stored lower-case). Their applications hang off it.
 model Candidate {
-  id           String              @id @default(uuid()) @db.Uuid
-  firstName    String              @map("first_name") @db.VarChar(120)
-  lastName     String              @map("last_name") @db.VarChar(120)
-  phone        String              @db.VarChar(40)
-  email        String              @unique @db.VarChar(255)
-  linkedin     String?             @map("linkedin_url") @db.VarChar(2048)
+  id              String                      @id @default(uuid()) @db.Uuid
+  firstName       String                      @map("first_name") @db.VarChar(120)
+  lastName        String                      @map("last_name") @db.VarChar(120)
+  phone           String                      @db.VarChar(40)
+  email           String                      @unique @db.VarChar(255)
+  linkedin        String?                     @map("linkedin_url") @db.VarChar(2048)
   // The person's own CV, used when an admin assigns them to a job. May be the same
   // storage object as an application's CV, so files are removed only when unused.
-  cvUrl        String?             @map("cv_url") @db.VarChar(2048)
-  cvPath       String?             @map("cv_path") @db.VarChar(1024)
+  cvUrl           String?                     @map("cv_url") @db.VarChar(2048)
+  cvPath          String?                     @map("cv_path") @db.VarChar(1024)
   // open | hired | inactive — validated in schemas/AdminSchemas.ts.
   // Set to hired only by the hire action; hired candidates can't apply again.
-  status       String              @default("open") @db.VarChar(20)
-  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
-  applications JobApplication[]
+  status          String                      @default("open") @db.VarChar(20)
+  createdAt       DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  applications    JobApplication[]
   // Positions this person is suited for: from the jobs they applied or were
   // assigned to, plus any an admin set on their profile. Filters the talent pool.
-  positions    CandidatePosition[]
+  positions       CandidatePosition[]
   // CV matching (lib/matching), refreshed in the background when cvPath changes.
   // cvText: text extracted from the CV (null if it couldn't be read, e.g. a .doc).
   // embedding: vector of that text, read and written with raw SQL only.
   // embeddedAt: when indexing last ran; null means never, so the backfill picks it up.
-  cvText       String?             @map("cv_text") @db.Text
-  embedding    Unsupported("vector(384)")?
-  embeddedAt   DateTime?           @map("embedded_at") @db.Timestamptz(3)
+  cvText          String?                     @map("cv_text") @db.Text
+  embedding       Unsupported("vector(384)")?
+  embeddedAt      DateTime?                   @map("embedded_at") @db.Timestamptz(3)
+  // Public talent pool (lib/talent-pool): the CV rewritten by OpenAI with every
+  // personal and contact detail removed (schemas/TalentProfileSchema.ts).
+  // Null until generated; talentProfileAt: when generation last ran.
+  talentProfile   Json?                       @map("talent_profile")
+  talentProfileAt DateTime?                   @map("talent_profile_at") @db.Timestamptz(3)
+  // SHA-256 (hex) of the CV file's bytes, set by indexing with cvText. Keys the
+  // OpenAI extraction cache (CvExtraction), so the same file is sent once.
+  cvHash          String?                     @map("cv_hash") @db.Char(64)
 
   @@index([status])
+  @@index([cvHash])
   @@map("candidates")
+}
+
+/// A successful OpenAI extraction of one CV file, reused when the same file
+/// (same SHA-256) is indexed again. Rows are only written after the profile
+/// passes validation, so failed runs are never cached. Removed once no
+/// candidate has that file any more (lib/talent-pool/extraction-cache.ts).
+model CvExtraction {
+  fileHash  String   @id @map("file_hash") @db.Char(64)
+  // Model and prompt version that produced the profile; a mismatch is a cache miss.
+  version   String   @db.VarChar(120)
+  // Anonymised profile, schemas/TalentProfileSchema.ts.
+  profile   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("cv_extractions")
 }
 
 /// One candidate applying for one job. The admin "Candidates" pages list these.

@@ -1,38 +1,17 @@
 // Pure helpers for CV-to-job matching: no model or database, so unit tests run them directly.
 
-/** all-MiniLM-L6-v2 output size; the vector(384) columns in the database must match. */
+/** Vector size requested from OpenAI (`dimensions`); the vector(384) columns in the database must match. */
 export const EMBEDDING_DIMENSIONS = 384;
 
 /**
- * Words per chunk. The model reads at most 256 word pieces and ignores the rest;
- * 150 words stays under that even with long or uncommon words split into pieces.
+ * Words sent per text: about 4 pages of CV, or roughly 3,200 tokens, well under
+ * the API's 8,191-token input limit. Anything after it rarely changes the match.
  */
-export const CHUNK_WORDS = 150;
+export const MAX_EMBED_WORDS = 2400;
 
-/** Chunks embedded per text. About 4 pages of CV; anything after it rarely changes the match. */
-export const MAX_CHUNKS = 16;
-
-/** Splits text into word chunks the model can read in full, dropping what's past `maxChunks`. */
-export function chunkWords(text: string, size = CHUNK_WORDS, maxChunks = MAX_CHUNKS): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const chunks: string[] = [];
-  for (let i = 0; i < words.length && chunks.length < maxChunks; i += size) {
-    chunks.push(words.slice(i, i + size).join(' '));
-  }
-  return chunks;
-}
-
-/** The average of unit vectors, scaled back to length 1 so cosine similarity is a dot product. */
-export function meanNormalized(vectors: readonly (readonly number[])[]): number[] {
-  if (vectors.length === 0) throw new Error('No vectors to average.');
-  const sum = new Array<number>(vectors[0].length).fill(0);
-  for (const vector of vectors) {
-    vector.forEach((value, i) => {
-      sum[i] += value;
-    });
-  }
-  const length = Math.hypot(...sum);
-  return length === 0 ? sum : sum.map((value) => value / length);
+/** The first `maxWords` words, single-spaced; empty for blank text. */
+export function truncateWords(text: string, maxWords = MAX_EMBED_WORDS): string {
+  return text.split(/\s+/).filter(Boolean).slice(0, maxWords).join(' ');
 }
 
 /** pgvector's text form, e.g. `[0.1,-0.2]`. Only ever built from model output, never user input. */

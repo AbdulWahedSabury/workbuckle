@@ -1,6 +1,7 @@
 // Replaces everything that would leave the test database: auth/session, Next's
 // cache and redirects, CV storage (Supabase), the client email and admin push
 // notifications. The Server Actions themselves run unchanged.
+import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
 
 export class RedirectSignal extends Error {
@@ -111,6 +112,8 @@ vi.mock('@/lib/cv-storage', () => ({
   removeCvs: vi.fn(async () => {}),
   cvObjectPath: vi.fn((c: { cvPath: string | null }) => c.cvPath),
   getCvSignedUrl: vi.fn(async () => 'https://storage.test.invalid/signed'),
+  // Pure (no storage), so the real hash is used.
+  cvFileHash: (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex'),
 }));
 
 // Same contract as the real sender (marks the application as emailed), without SMTP or storage.
@@ -137,6 +140,7 @@ vi.mock('@/lib/matching/indexing', () => ({
   scheduleCandidateIndexing: vi.fn((id: string) => {
     scheduledIndexing.candidates.push(id);
   }),
+  scheduleTalentProfile: vi.fn(),
   indexJob: vi.fn(async () => {}),
   indexCandidate: vi.fn(async () => {}),
 }));

@@ -7,6 +7,7 @@ const TABLES = [
   'application_events',
   'job_applications',
   'candidates',
+  'cv_extractions',
   'job_translations',
   'jobs',
   'candidate_positions',

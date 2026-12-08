@@ -9,6 +9,7 @@ import type { ActionState, DeleteResult } from '@/lib/admin/action-state';
 import { FIX_FIELDS_MESSAGE, formValues, isUniqueViolation, validationError } from '@/lib/admin/form';
 import { InvalidCvFileError, removeCv, uploadCv } from '@/lib/cv-storage';
 import { removeCvsIfUnused } from '@/lib/admin/cv-files';
+import { removeUnusedCachedProfiles } from '@/lib/talent-pool/extraction-cache';
 import { markSubmitted, reachesEmployer } from '@/lib/admin/submission';
 import { givePositionOfJob } from '@/lib/admin/positions';
 import { assignToJobSchema, candidateManualStatusSchema, candidateSchema, cvFileSchema } from '@/schemas/AdminSchemas';
@@ -251,7 +252,7 @@ export async function deletePerson(candidateId: string): Promise<DeleteResult> {
   if (!isUuid(candidateId)) return {};
   const person = await prisma.candidate.findUnique({
     where: { id: candidateId },
-    select: { cvPath: true, applications: { select: { status: true, cvPath: true } } },
+    select: { cvPath: true, cvHash: true, applications: { select: { status: true, cvPath: true } } },
   });
   if (!person) return {};
   if (person.applications.some((a) => a.status === 'hired')) {
@@ -260,6 +261,7 @@ export async function deletePerson(candidateId: string): Promise<DeleteResult> {
 
   await prisma.candidate.deleteMany({ where: { id: candidateId } });
   await removeCvsIfUnused([person.cvPath, ...person.applications.map((a) => a.cvPath)]);
+  await removeUnusedCachedProfiles([person.cvHash]);
   revalidateCandidateViews();
   return {};
 }

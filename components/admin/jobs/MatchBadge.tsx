@@ -9,8 +9,23 @@ const FILLED_COLOR = "#0ea5e9";
 
 const SEGMENT_ANGLES = Array.from({ length: SEGMENTS }, (_, i) => (i + 0.5) * (360 / SEGMENTS));
 
+interface MatchBadgeProps {
+  match: number;
+  size?: number;
+  className?: string;
+  /** Accessible name and tooltip; English admin wording by default. */
+  label?: string;
+  title?: string;
+}
+
 /** A candidate's CV-to-job match as a segmented ring: one block lights up per 5%. */
-export default function MatchBadge({ match, size = 60, className }: { match: number; size?: number; className?: string }) {
+export default function MatchBadge({
+  match,
+  size = 60,
+  className,
+  label = `${match}% match`,
+  title = "How closely the CV matches this job (semantic similarity)",
+}: MatchBadgeProps) {
   const filled = Math.round(Math.min(100, Math.max(0, match)) / (100 / SEGMENTS));
   return (
     <svg
@@ -18,10 +33,10 @@ export default function MatchBadge({ match, size = 60, className }: { match: num
       width={size}
       height={size}
       role="img"
-      aria-label={`${match}% match`}
+      aria-label={label}
       className={cn("shrink-0", className)}
     >
-      <title>How closely the CV matches this job (semantic similarity)</title>
+      <title>{title}</title>
       {SEGMENT_ANGLES.map((angle, i) => (
         <rect
           key={angle}

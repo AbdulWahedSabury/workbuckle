@@ -1,41 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMBEDDING_DIMENSIONS,
-  chunkWords,
   cvPreview,
   htmlToText,
   matchPercent,
-  meanNormalized,
   toVectorLiteral,
+  truncateWords,
 } from '@/lib/matching/vector';
 
-describe('chunkWords', () => {
-  it('splits on whitespace into fixed-size word chunks', () => {
-    expect(chunkWords('a b c d e', 2)).toEqual(['a b', 'c d', 'e']);
+describe('truncateWords', () => {
+  it('keeps the first words, single-spaced', () => {
+    expect(truncateWords('a  b\nc d e', 3)).toBe('a b c');
+    expect(truncateWords('a b', 3)).toBe('a b');
   });
 
-  it('caps the number of chunks and ignores blank text', () => {
-    expect(chunkWords('a b c d e f', 2, 2)).toEqual(['a b', 'c d']);
-    expect(chunkWords('   \n ')).toEqual([]);
-  });
-});
-
-describe('meanNormalized', () => {
-  it('averages and rescales to unit length', () => {
-    const [x, y] = meanNormalized([
-      [1, 0],
-      [0, 1],
-    ]);
-    expect(x).toBeCloseTo(Math.SQRT1_2);
-    expect(y).toBeCloseTo(Math.SQRT1_2);
-  });
-
-  it('keeps a single unit vector as is', () => {
-    expect(meanNormalized([[0, 1]])).toEqual([0, 1]);
-  });
-
-  it('refuses an empty list', () => {
-    expect(() => meanNormalized([])).toThrow();
+  it('returns an empty string for blank text', () => {
+    expect(truncateWords('   \n ')).toBe('');
   });
 });
 

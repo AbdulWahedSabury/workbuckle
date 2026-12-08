@@ -2,17 +2,18 @@
 
 // A suggestions panel: a search box (filled with the job title from the CV) and ready-made
 // suggestions that work like switches. Picking one puts it into the field; picking it again takes
-// it out, and a tick shows which are in.
+// it out, and a tick shows which are in. When the built-in library has no match, "Suggest with
+// AI" asks OpenAI (lib/cv-builder/suggest-action.ts) and the answer works the same way.
 // Usage:
 //   <SuggestionPanel id={`cv-suggest-job-${job.id}`} kind="duties" query={job.role}
 //     isSelected={(line) => isLineIn(job.description, line)}
 //     onToggle={(line) => toggleEntryLine("experience", job.id, line)} />
 // Place it in WithSuggestions (beside a field) or SuggestionBox (on its own).
 import { useState, type JSX } from "react";
-import { CircleCheckIcon, CirclePlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { CircleCheckIcon, CirclePlusIcon, LoaderCircleIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { useCvEditor } from "@/components/cv-builder/editor/CvEditorContext";
 import { focusRing, mutedTextClass } from "@/components/cv-builder/ui/styles";
-import { useCvSuggestions } from "@/hooks/use-cv-suggestions";
+import { useCvSuggestions, type CvAiState, type CvAiStatus } from "@/hooks/use-cv-suggestions";
 import type { CvAssistCopy } from "@/lib/cv-builder/copy";
 import { CV_LIMITS } from "@/lib/cv-builder/model";
 import type { CvSuggestionLibrary, CvSuggestionMatch } from "@/lib/cv-builder/suggestion-library";
@@ -128,12 +129,49 @@ const SuggestionList = ({ shown, kind, isSelected, onToggle }: {
   );
 };
 
+const AI_MESSAGES = {
+  loading: "aiLoading",
+  empty: "aiEmpty",
+  failed: "aiFailed",
+  rate_limited: "aiRateLimited",
+} as const satisfies Record<Exclude<CvAiStatus, "idle">, keyof CvAssistCopy>;
+
+/** "Suggest with AI", shown when the built-in library has nothing for this search. */
+const AiAsk = ({ ai }: { ai: CvAiState }): JSX.Element => {
+  const assist = useCvEditor().copy.editor.assist;
+  const busy = ai.status === "loading";
+  return (
+    <div className="flex flex-col items-start gap-2 pt-1">
+      <button
+        type="button"
+        onClick={ai.ask}
+        disabled={busy || ai.status === "rate_limited"}
+        className={cn(
+          "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 py-2 font-body text-base font-semibold bg-primary-dark text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60",
+          focusRing,
+        )}
+      >
+        {busy ? (
+          <LoaderCircleIcon aria-hidden="true" className="size-4 animate-spin" />
+        ) : (
+          <SparklesIcon aria-hidden="true" className="size-4" />
+        )}
+        {assist.aiButton}
+      </button>
+      <p role="status" className={mutedTextClass}>
+        {ai.status !== "idle" && assist[AI_MESSAGES[ai.status]]}
+      </p>
+    </div>
+  );
+};
+
 export const SuggestionPanel = ({ id, kind, query: suggestedQuery, isSelected, onToggle }: PanelProps): JSX.Element => {
   const { copy, locale } = useCvEditor();
   const assist = copy.editor.assist;
   const [ownQuery, setOwnQuery] = useState<string | null>(null);
   const query = ownQuery ?? suggestedQuery;
-  const { library, shown, titles } = useCvSuggestions({ kind, query, locale });
+  const { library, shown, titles, ai } = useCvSuggestions({ kind, query, locale });
+  const fromAi = shown?.key.startsWith("ai:") ?? false;
   const heading = shown
     ? assist.count.replace("{count}", String(shown.items.length)).replace("{title}", shown.title)
     : assist.panelLabel;
@@ -147,6 +185,8 @@ export const SuggestionPanel = ({ id, kind, query: suggestedQuery, isSelected, o
           {heading}
         </p>
         {!shown && <p className={mutedTextClass}>{emptyHint(assist, kind, library, query.trim())}</p>}
+        {!shown && ai.available && <AiAsk ai={ai} />}
+        {fromAi && <p className={mutedTextClass}>{assist.aiLabel}</p>}
       </div>
       {shown && shown.items.length > 0 && (
         <SuggestionList shown={shown} kind={kind} isSelected={isSelected} onToggle={onToggle} />

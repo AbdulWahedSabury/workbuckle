@@ -18,7 +18,7 @@ function databaseHost(): string {
   }
 }
 
-/** Runs `index` on each id in turn (the model is CPU-bound, so one at a time); returns the failures. */
+/** Runs `index` on each id in turn (one at a time, to stay under OpenAI rate limits); returns the failures. */
 async function runAll(label: string, ids: string[], index: (id: string) => Promise<void>): Promise<number> {
   let failed = 0;
   for (const [i, id] of ids.entries()) {

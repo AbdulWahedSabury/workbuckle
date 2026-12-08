@@ -67,6 +67,10 @@
         "not_found": "Job not found",
         "apply_title": "Apply: {title}"
       },
+      "talent_pool": {
+        "title": "Talent Pool",
+        "description": "Join the Work Buckle talent pool and get matched with employers in Cyprus as new roles open, across healthcare, hospitality, construction, office and more."
+      },
       "tools": {
         "title": "Career & Life Tools",
         "description": "Free Work Buckle tools for job seekers: match your skills to open roles in Cyprus and build a professional CV in minutes."
@@ -90,7 +94,7 @@
     "about": "About",
     "jobs": "Jobs",
     "talent_pool": "Talent Pool",
-    "career": "Career",
+    "career": "Career Tools",
     "contact": "Contact",
     "terms": "Terms and Conditions",
     "privacy": "Privacy Policy",
@@ -606,6 +610,44 @@
         }
       }
     },
+    "talent_pool": {
+      "hero_eyebrow": "Talent Pool",
+      "title": "Every skill has a place in Cyprus",
+      "description": "Join our talent pool once and we match you with employers as new roles open, whatever your trade or profession.",
+      "hero_image_alt": "A diverse group of professionals in work uniforms, including a doctor, nurse, chef, pilot, construction workers and office staff, smiling together",
+      "list_eyebrow": "Available talent",
+      "list_title": "Professionals ready to work in Cyprus",
+      "list_description": "Anonymised profiles from our talent pool. Skills and experience first; personal details stay private.",
+      "empty": "No profiles are available right now. Please check back soon.",
+      "years_experience": "{count, plural, one {# year of experience} other {# years of experience}}",
+      "experience": "Experience",
+      "education": "Education",
+      "languages": "Languages",
+      "show_personal_info": "Show personal info",
+      "personal_info_soon": "Contact details will be available here soon.",
+      "view_profile": "View profile",
+      "close_profile": "Close profile",
+      "pagination": {
+        "label": "Talent pool pages",
+        "previous": "Previous page",
+        "next": "Next page",
+        "page": "Page {page}",
+        "page_of": "Page {page} of {count}"
+      },
+      "match": {
+        "label": "Who are you hiring?",
+        "placeholder": "e.g. Experienced bartender, cocktails, English and Greek",
+        "submit": "Find matches",
+        "hint": "Describe the role and we rank the pool by how well each CV fits.",
+        "results_for": "Best matches for “{query}”",
+        "clear": "Clear search",
+        "no_results": "No matching profiles yet. Try describing the role differently.",
+        "rate_limited": "Too many searches from your network. Showing the newest profiles instead; please try again later.",
+        "failed": "Matching is unavailable right now. Showing the newest profiles instead.",
+        "badge_label": "{match}% match",
+        "badge_title": "How closely this CV matches your search"
+      }
+    },
     "tools": {
       "hero_eyebrow": "Career & Life Tools",
       "title": "Tools that move your career forward",
@@ -1102,13 +1144,19 @@
           "skills": "Type a job title to see skills."
         },
         "noMatch": {
-          "summary": "No ready profiles for this job yet. Try a similar job title from the list.",
-          "duties": "No ready suggestions for this job title yet. Try a similar one from the list, such as Waiter or Cleaner.",
-          "education": "No ready suggestions for this course yet. Try a similar one from the list, such as Hospitality or Nursing.",
-          "skills": "No ready skills for this job title yet. Try a similar one from the list."
+          "summary": "No ready profiles for this job yet. Pick a similar job title from the list, or let AI write some.",
+          "duties": "No ready suggestions for this job title yet. Pick a similar one from the list, such as Waiter or Cleaner, or let AI write some.",
+          "education": "No ready suggestions for this course yet. Pick a similar one from the list, such as Hospitality or Nursing, or let AI write some.",
+          "skills": "No ready skills for this job title yet. Pick a similar one from the list, or let AI suggest some."
         },
         "check": "Pick only what is true for you.",
-        "privacy": "Built into this site, so nothing you search for is sent anywhere."
+        "privacy": "Ready suggestions are built into this site. \"Suggest with AI\" sends only your search words to OpenAI, never your CV.",
+        "aiButton": "Suggest with AI",
+        "aiLoading": "Writing suggestions…",
+        "aiEmpty": "AI found nothing for this search. Check the spelling or try another title.",
+        "aiFailed": "AI suggestions are not available right now. Please try again.",
+        "aiRateLimited": "You have asked for many suggestions. Please try again in an hour.",
+        "aiLabel": "Written by AI. Edit them so they match your own experience."
       },
       "finish": {
         "download": "Download PDF",

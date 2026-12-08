@@ -25,44 +25,11 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-/**
- * onnxruntime-node's JS and its Linux binaries, where pnpm or npm installs them,
- * plus the CommonJS build of onnxruntime-common: onnxruntime-node require()s it,
- * while tracing only follows transformers' ESM import of it, so without these
- * every index fails on the server with "Cannot find module .../dist/cjs/index.js".
- */
-const ONNXRUNTIME_FILES = [
-  "./node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/{package.json,dist/**,bin/napi-v*/linux/**}",
-  "./node_modules/onnxruntime-node/{package.json,dist/**,bin/napi-v*/linux/**}",
-  "./node_modules/.pnpm/@huggingface+transformers@*/node_modules/onnxruntime-node/package.json",
-  "./node_modules/.pnpm/onnxruntime-common@*/node_modules/onnxruntime-common/{package.json,dist/cjs/**}",
-  "./node_modules/onnxruntime-common/{package.json,dist/cjs/**}",
-];
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // CV matching (lib/matching). @huggingface/transformers and onnxruntime-node are
-  // external by default; pdf-parse loads pdf.js and its worker at runtime, which
-  // bundling breaks, and @napi-rs/canvas (pdf.js's canvas on a server) is native.
+  // CV matching (lib/matching): pdf-parse loads pdf.js and its worker at runtime,
+  // which bundling breaks, and @napi-rs/canvas (pdf.js's canvas on a server) is native.
   serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],
-  // transformers loads onnxruntime-node with createRequire(), which file tracing
-  // can't follow, so it must be listed for every route that indexes a job or CV
-  // (admin Server Actions run in their admin page's function; the public apply
-  // page and API). Paths for both pnpm and npm layouts.
-  outputFileTracingIncludes: {
-    "/admin/**": ONNXRUNTIME_FILES,
-    "/api/jobs/**": ONNXRUNTIME_FILES,
-    "/\\[locale\\]/jobs/**": ONNXRUNTIME_FILES,
-  },
-  // onnxruntime-node ships native binaries for every OS (~290 MB). The server
-  // runs on Linux, so the macOS and Windows ones stay out of the deployment.
-  outputFileTracingExcludes: {
-    // Spelled out per layout: a bare ** doesn't enter dot folders such as node_modules/.pnpm.
-    "/**": [
-      "./node_modules/.pnpm/**/onnxruntime-node/bin/napi-v*/{darwin,win32}/**",
-      "./node_modules/onnxruntime-node/bin/napi-v*/{darwin,win32}/**",
-    ],
-  },
   async headers() {
     return [
       {

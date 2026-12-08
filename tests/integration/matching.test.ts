@@ -112,20 +112,21 @@ describe('matched candidates', () => {
 });
 
 describe("a person's matched jobs (Assign to a job)", () => {
-  it('lists only jobs at or above the minimum match, best first, with the score', async () => {
+  it('lists every assignable job best first with the score, weak matches included', async () => {
     const f = await createJobFixtures();
     const strong = await createJob(f, 2, 'Strong fit');
     const okay = await createJob(f, 1, 'Okay fit');
     const weak = await createJob(f, 1, 'Weak fit');
     await setJobVector(strong.id, 0.2); // cos ≈ 0.98
     await setJobVector(okay.id, 1.1); // cos ≈ 0.45
-    await setJobVector(weak.id, 1.4); // cos ≈ 0.17, under the minimum
+    await setJobVector(weak.id, 1.4); // cos ≈ 0.17, still listed so admins can compare
     const person = await indexedPerson('Ranked', 0);
 
     const { matched, options } = await getMatchedJobOptions(person.id);
     expect(matched).toBe(true);
-    expect(options.map((o) => o.value)).toEqual([strong.id, okay.id]);
+    expect(options.map((o) => o.value)).toEqual([strong.id, okay.id, weak.id]);
     expect(options[0]).toMatchObject({ label: 'Strong fit', detail: `${f.client.name} · 2 open`, match: 98 });
+    expect(options[2]).toMatchObject({ label: 'Weak fit', match: 17 });
   });
 
   it('leaves out closed and full jobs and jobs they already have an application for', async () => {

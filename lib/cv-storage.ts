@@ -1,5 +1,5 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export const CV_BUCKET = 'cv-uploads';
@@ -67,6 +67,11 @@ export function cvObjectPath(candidate: { cvPath: string | null; cvUrl: string }
   const prefix = `${supabaseUrl}/storage/v1/object/public/${CV_BUCKET}/`;
   if (!supabaseUrl || !candidate.cvUrl.startsWith(prefix)) return null;
   return decodeURIComponent(candidate.cvUrl.slice(prefix.length));
+}
+
+/** SHA-256 (hex) of a CV file's bytes: the same file always gets the same hash, whatever its name or URL. */
+export function cvFileHash(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex');
 }
 
 /** A short-lived link to a CV. Callers must check the viewer's access first. */

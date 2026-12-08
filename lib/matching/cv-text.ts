@@ -5,11 +5,11 @@ import 'server-only';
 import { CanvasFactory, getData } from 'pdf-parse/worker';
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
-import { CV_BUCKET } from '@/lib/cv-storage';
+import { CV_BUCKET, cvFileHash } from '@/lib/cv-storage';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { normalizeText } from './vector';
 
-/** Stored CV text is capped; the embedding reads far less than this anyway (see MAX_CHUNKS). */
+/** Stored CV text is capped; the embedding reads far less than this anyway (see MAX_EMBED_WORDS). */
 const MAX_CV_TEXT_CHARS = 20_000;
 
 /** Pages read from a PDF. A CV is a few pages; a crafted file can claim thousands. */
@@ -67,17 +67,17 @@ async function docxText(buffer: Buffer): Promise<string | null> {
 }
 
 /**
- * Downloads a CV from storage and returns its plain text, or null when there is
- * none to read: an old binary .doc, a scanned PDF with no text layer, or an
- * empty file. Download and parse errors are thrown for the caller to log.
+ * Downloads a CV from storage and returns the SHA-256 of its bytes and its plain
+ * text. text is null when there is none to read: an old binary .doc, a scanned
+ * PDF with no text layer, or an empty file. Download and parse errors are thrown
+ * for the caller to log.
  */
-export async function extractCvText(objectPath: string): Promise<string | null> {
+export async function readStoredCv(objectPath: string): Promise<{ fileHash: string; text: string | null }> {
   const ext = objectPath.split('.').pop()?.toLowerCase() ?? '';
-  if (ext !== 'pdf' && ext !== 'docx') return null;
-
   const { data, error } = await getSupabaseAdmin().storage.from(CV_BUCKET).download(objectPath);
   if (error) throw error;
-  return cvTextFromBytes(Buffer.from(await data.arrayBuffer()), ext);
+  const bytes = Buffer.from(await data.arrayBuffer());
+  return { fileHash: cvFileHash(bytes), text: await cvTextFromBytes(bytes, ext) };
 }
 
 /**
