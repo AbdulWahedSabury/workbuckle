@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 /**
  * TipTap editor whose HTML is mirrored into a hidden input named `name`, so it
  * posts with the surrounding form's native FormData. The output is sanitized
- * server-side (lib/admin/rich-text.ts); keep the two in step when adding tools.
+ * server-side (lib/rich-text.ts); keep the two in step when adding tools.
  */
 export default function RichTextEditor({
   name,
@@ -32,6 +32,7 @@ export default function RichTextEditor({
   hint,
   error,
   required,
+  hideLabel,
 }: {
   name: string;
   label: string;
@@ -40,6 +41,8 @@ export default function RichTextEditor({
   hint?: string;
   error?: string[];
   required?: boolean;
+  /** Keep the label for screen readers only, e.g. when LocalizedField shows it above the tabs. */
+  hideLabel?: boolean;
 }) {
   const [html, setHtml] = useState(defaultValue ?? "");
   const invalid = Boolean(error?.length);
@@ -78,7 +81,7 @@ export default function RichTextEditor({
     <div className="flex flex-col gap-1.5">
       <span
         id={labelId}
-        className="text-sm font-semibold text-ink"
+        className={cn("text-sm font-semibold text-ink", hideLabel && "sr-only")}
         onClick={() => editor?.commands.focus()}
       >
         {label} {required && <span className="text-red-600" aria-hidden="true">*</span>}

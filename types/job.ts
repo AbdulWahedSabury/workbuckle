@@ -1,35 +1,53 @@
-export type ContractType = "full_time" | "part_time" | "internship" | "temporary" | "freelance";
-
-export interface JobDetailsResponse {
-  id?: number;
-  hash: string;
-  position_name: string;
-  description?: string;
-  country?: string;
-  state?: string;
-  city?: string;
-  address?: string;
-  zipcode?: string;
-  location_display?: string;
-  is_salary_visible?: boolean;
-  is_remote?: boolean | null; // Note: API uses `is_remote`, not `remote`
-  contract_details?: ContractType | string; // Note: API uses `contract_details`, not `contract_type`
-  is_pinned_in_career_page?: boolean;
+/** A published job as the public lists show it. */
+export interface PublicJobSummary {
+  id: string;
+  title: string;
+  salary: string;
+  experience: string;
+  /** Client name associated with the job. */
+  client: string;
+  city: string;
+  /** Job type name, e.g. "Full-time". */
+  jobType: string;
+  /** Job type slug, e.g. "full-time"; picks the badge colour. */
+  jobTypeSlug: string;
+  /** Category name in the requested locale. */
+  category: string;
 }
 
-export interface JobListResponse {
+/** A published job with everything its detail page shows. Rich-text fields are sanitized HTML. */
+export interface PublicJob extends PublicJobSummary {
+  /** "City, Region", or just the city. */
+  location: string;
+  description: string;
+  responsibilities: string;
+  requirements: string;
+  benefits: string;
+  categoryImage: string | null;
+}
+
+/** A job type in the /jobs type filter. */
+export interface JobTypeOption {
+  name: string;
+  slug: string;
+}
+
+/** A city in the location filter, with how many published jobs it would show. */
+export interface CityOption {
+  name: string;
+  slug: string;
   count: number;
-  next: string | null;
-  previous: string | null;
-  results: JobDetailsResponse[];
 }
 
-export type JobFilter = "All" | "Limassol" | "Larnaca" | "Nicosia" | "Paphos";
-
-export function matchesFilter(job: JobDetailsResponse, filter: JobFilter): boolean {
-  if (filter === "All") return true;
-  if (!job.city) return false;
-  const normalizedFilter = filter.toLowerCase().replace(/[- ]/g, "_");
-  const normalizedContract = job.city.toLowerCase().replace(/[- ]/g, "_");
-  return normalizedContract === normalizedFilter;
+/** A job category on the home page grid and in the /jobs category filter. */
+export interface CategoryOption {
+  /** Name in the requested locale. */
+  name: string;
+  slug: string;
+  /** Category image (a photo or icon) from Supabase Storage; null when none was uploaded. */
+  imageUrl: string | null;
+  /** Lucide icon name (e.g. "code-xml"); null when none was picked. */
+  icon: string | null;
+  /** Published jobs in this category. */
+  count: number;
 }

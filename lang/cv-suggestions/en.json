@@ -1,0 +1,1714 @@
+{
+  "jobs": [
+    {
+      "key": "receptionist",
+      "title": "Hotel receptionist",
+      "aliases": [
+        "receptionist",
+        "front desk agent",
+        "front desk",
+        "front office agent",
+        "front office",
+        "reception",
+        "guest service agent",
+        "guest relations",
+        "night auditor",
+        "night receptionist",
+        "concierge"
+      ],
+      "duties": [
+        "Welcomed guests at the front desk and completed check-in and check-out quickly and accurately.",
+        "Managed reservations, room changes and cancellations in the hotel's property management system.",
+        "Handled cash and card payments, issued invoices and balanced the till at the end of each shift.",
+        "Answered guest questions by phone, email and in person, in a friendly and professional way.",
+        "Arranged taxis, tours, restaurant bookings and other requests for guests.",
+        "Resolved guest complaints calmly and passed recurring issues to the duty manager.",
+        "Worked with housekeeping and maintenance to have rooms ready on time.",
+        "Prepared arrival and departure lists and wrote clear handover notes for the next shift.",
+        "Promoted room upgrades and hotel services to guests at check-in.",
+        "Kept guest information accurate and confidential in line with data protection rules.",
+        "Ran the night audit, checked the day's transactions and prepared reports for management.",
+        "Kept the lobby and front desk area tidy, welcoming and well organised."
+      ],
+      "profiles": [
+        "Hotel receptionist who gives every guest a warm welcome and a smooth stay. Experienced with check-in, reservations and payments, and calm at the busiest times of the season.",
+        "Guest-focused front office professional with a good eye for detail. Handles bookings, payments and guest requests accurately, and works closely with housekeeping and management to keep the hotel running well.",
+        "Friendly and organised receptionist who speaks with guests from many countries every day. Comfortable with hotel booking systems, handles complaints with patience and keeps the front desk calm and professional."
+      ],
+      "skills": [
+        "Check-in and check-out",
+        "Reservations",
+        "Property management systems",
+        "Opera PMS",
+        "Cash handling",
+        "Card payments",
+        "Guest relations",
+        "Complaint handling",
+        "Upselling",
+        "Telephone manner",
+        "Multitasking",
+        "Attention to detail"
+      ]
+    },
+    {
+      "key": "waiter",
+      "title": "Waiter or waitress",
+      "aliases": [
+        "waiter",
+        "waitress",
+        "server",
+        "waiting staff",
+        "food and beverage server",
+        "f&b server",
+        "food server",
+        "restaurant server",
+        "banquet waiter",
+        "room service",
+        "food runner",
+        "runner",
+        "busboy",
+        "head waiter"
+      ],
+      "duties": [
+        "Greeted guests, showed them to their tables and presented menus and daily specials.",
+        "Took food and drink orders accurately and entered them into the point of sale system.",
+        "Served food and drinks promptly and checked that guests were happy with their meal.",
+        "Explained dishes and ingredients, and passed allergy and dietary requests to the kitchen.",
+        "Recommended dishes, wines and desserts to increase sales.",
+        "Set, cleared and reset tables quickly to keep service moving at busy times.",
+        "Handled bills, cash and card payments accurately.",
+        "Worked closely with the kitchen and bar team to time each course.",
+        "Kept the restaurant clean and followed food hygiene and safety rules.",
+        "Served guests at banquets, weddings and events.",
+        "Dealt with complaints politely and made sure the guest left satisfied.",
+        "Prepared the restaurant before opening and restocked service stations during service."
+      ],
+      "profiles": [
+        "Friendly and efficient waiter with experience in busy restaurants and hotels. Gives attentive service from greeting to the bill, knows the menu well and keeps tables moving at peak times.",
+        "Hospitality professional who enjoys looking after guests. Takes orders accurately, recommends dishes and drinks with confidence, and works smoothly with the kitchen and bar team.",
+        "Reliable waiter who stays calm and organised during busy service, banquets and events. Known for a positive attitude, good teamwork and careful attention to allergies and special requests."
+      ],
+      "skills": [
+        "Table service",
+        "Order taking",
+        "Point of sale systems",
+        "Food and wine knowledge",
+        "Upselling",
+        "Cash handling",
+        "Allergy awareness",
+        "Banquet service",
+        "Food hygiene",
+        "Customer service",
+        "Teamwork",
+        "Working under pressure"
+      ]
+    },
+    {
+      "key": "bartender",
+      "title": "Bartender",
+      "aliases": [
+        "bartender",
+        "barman",
+        "barmaid",
+        "bar staff",
+        "mixologist",
+        "bar attendant",
+        "bar supervisor",
+        "bar tender",
+        "pool bar"
+      ],
+      "duties": [
+        "Prepared and served cocktails, wines, beers and soft drinks to a consistent standard.",
+        "Took orders, recommended drinks and kept guests well looked after at the bar.",
+        "Handled cash and card payments and balanced the till at the end of each shift.",
+        "Checked guests' age where needed and served alcohol responsibly.",
+        "Kept the bar clean, stocked and well organised before, during and after service.",
+        "Prepared garnishes, syrups and mixers before opening.",
+        "Counted stock, recorded wastage and helped place orders with suppliers.",
+        "Created new cocktails and seasonal drinks for the menu.",
+        "Worked at pool bars, events and private functions.",
+        "Followed food hygiene and health and safety rules behind the bar.",
+        "Handled difficult situations calmly and asked for support when needed."
+      ],
+      "profiles": [
+        "Bartender with a good knowledge of cocktails, wines and spirits. Serves drinks quickly and to a high standard, keeps the bar spotless and makes every guest feel welcome.",
+        "Energetic bar professional used to busy hotel, pool and beach bars. Handles payments accurately, serves alcohol responsibly and works well as part of a fast-moving team.",
+        "Creative bartender who enjoys making new drinks and talking with guests. Organised with stock and preparation, calm at peak times and careful with cash."
+      ],
+      "skills": [
+        "Cocktail making",
+        "Wine and spirits knowledge",
+        "Responsible service of alcohol",
+        "Cash handling",
+        "Point of sale systems",
+        "Stock control",
+        "Bar preparation",
+        "Customer service",
+        "Upselling",
+        "Food hygiene",
+        "Speed and accuracy",
+        "Teamwork"
+      ]
+    },
+    {
+      "key": "barista",
+      "title": "Barista",
+      "aliases": [
+        "barista",
+        "coffee maker",
+        "coffee shop assistant",
+        "cafe assistant",
+        "coffee shop",
+        "cafe staff",
+        "cafe worker"
+      ],
+      "duties": [
+        "Prepared espresso drinks, filter coffee, tea and cold drinks to the café's recipes.",
+        "Adjusted the grinder and steamed milk to get a consistent taste and texture.",
+        "Took orders, handled payments and served customers quickly during the morning rush.",
+        "Cleaned and maintained the coffee machine and grinder every day.",
+        "Prepared and displayed sandwiches, pastries and snacks.",
+        "Kept the counter, seating area and storage clean and stocked.",
+        "Followed food hygiene rules and labelled food with allergen information.",
+        "Received deliveries and checked stock and use-by dates.",
+        "Learned regular customers' orders and built a friendly atmosphere.",
+        "Opened and closed the café, including cash counts."
+      ],
+      "profiles": [
+        "Barista who takes pride in every cup. Makes espresso drinks to a consistent standard, keeps the bar clean and serves customers quickly and with a smile, even at the busiest times.",
+        "Friendly coffee shop professional with experience in busy cafés. Handles orders and payments accurately, looks after food displays and follows food hygiene rules closely.",
+        "Reliable barista who enjoys getting to know regular customers. Organised, quick and careful, and comfortable opening and closing the café."
+      ],
+      "skills": [
+        "Espresso preparation",
+        "Milk steaming and latte art",
+        "Coffee machine cleaning",
+        "Cash handling",
+        "Point of sale systems",
+        "Food preparation",
+        "Food hygiene",
+        "Allergen awareness",
+        "Customer service",
+        "Stock rotation",
+        "Speed and accuracy",
+        "Teamwork"
+      ]
+    },
+    {
+      "key": "chef",
+      "title": "Chef",
+      "aliases": [
+        "chef",
+        "cook",
+        "head chef",
+        "sous chef",
+        "chef de partie",
+        "demi chef de partie",
+        "demi chef",
+        "line cook",
+        "commis chef",
+        "pastry chef",
+        "grill cook",
+        "breakfast cook",
+        "kitchen chef"
+      ],
+      "duties": [
+        "Prepared and cooked dishes from the menu to the restaurant's recipes and standards.",
+        "Ran a section of the kitchen during busy service and kept orders on time.",
+        "Prepared ingredients before service, including meat, fish, vegetables and sauces.",
+        "Followed food hygiene, HACCP and allergen procedures in every task.",
+        "Checked deliveries, stored food correctly and rotated stock.",
+        "Helped plan menus and daily specials using seasonal ingredients.",
+        "Kept food waste and costs under control through careful portioning.",
+        "Trained and guided junior cooks and kitchen assistants.",
+        "Cooked for buffets, banquets and events.",
+        "Kept the kitchen, equipment and storage areas clean and organised.",
+        "Worked with front of house staff to handle special and dietary requests.",
+        "Recorded fridge temperatures and kept food safety records up to date."
+      ],
+      "profiles": [
+        "Chef with experience in busy hotel and restaurant kitchens. Cooks to a consistent standard, keeps a clean and organised section and follows food hygiene and allergen rules closely.",
+        "Hard-working cook who stays calm under pressure and keeps service on time. Skilled in preparation, cooking and presentation, and careful with portions, stock and waste.",
+        "Creative chef who enjoys working with fresh, seasonal ingredients. Experienced with à la carte, buffet and banquet cooking, and happy to guide and train junior staff."
+      ],
+      "skills": [
+        "Food preparation",
+        "Cooking techniques",
+        "Menu planning",
+        "HACCP",
+        "Food hygiene",
+        "Allergen management",
+        "Stock control",
+        "Portion control",
+        "Buffet and banquet cooking",
+        "Kitchen safety",
+        "Working under pressure",
+        "Team leadership"
+      ]
+    },
+    {
+      "key": "kitchen-assistant",
+      "title": "Kitchen assistant",
+      "aliases": [
+        "kitchen assistant",
+        "kitchen porter",
+        "kitchen helper",
+        "dishwasher",
+        "steward",
+        "kitchen steward",
+        "kitchen hand",
+        "commis",
+        "food preparation assistant",
+        "prep cook",
+        "kitchen worker"
+      ],
+      "duties": [
+        "Washed dishes, pots and kitchen equipment quickly and to hygiene standards.",
+        "Prepared vegetables, salads and other ingredients for the chefs.",
+        "Kept kitchen floors, work surfaces and storage areas clean throughout the shift.",
+        "Received deliveries, put stock away and rotated it by use-by date.",
+        "Took out rubbish and recycling and kept bin areas clean.",
+        "Used cleaning chemicals safely and followed health and safety rules.",
+        "Helped the chefs during busy service by plating simple dishes and restocking stations.",
+        "Cleaned fridges, freezers and ovens on a set schedule.",
+        "Followed food hygiene and allergen procedures at all times.",
+        "Worked as part of a busy kitchen team in hotels and restaurants."
+      ],
+      "profiles": [
+        "Reliable kitchen assistant who keeps the kitchen clean, safe and running smoothly. Quick with washing up and food preparation, and happy to help the chefs wherever needed.",
+        "Hard-working kitchen porter with experience in busy hotel and restaurant kitchens. Follows hygiene and safety rules carefully and works well in a fast-paced team.",
+        "Organised and willing kitchen helper who learns quickly. Handles deliveries, stock and cleaning schedules, and supports the chefs during busy service."
+      ],
+      "skills": [
+        "Dishwashing",
+        "Food preparation",
+        "Kitchen cleaning",
+        "Food hygiene",
+        "Safe use of cleaning chemicals",
+        "Stock rotation",
+        "Receiving deliveries",
+        "Health and safety",
+        "Time management",
+        "Teamwork",
+        "Physical stamina",
+        "Reliability"
+      ]
+    },
+    {
+      "key": "room-attendant",
+      "title": "Room attendant (housekeeping)",
+      "aliases": [
+        "room attendant",
+        "housekeeper",
+        "housekeeping",
+        "chambermaid",
+        "room maid",
+        "maid",
+        "housekeeping attendant",
+        "hotel housekeeper",
+        "room cleaner",
+        "laundry attendant",
+        "public area attendant",
+        "housekeeping supervisor"
+      ],
+      "duties": [
+        "Cleaned and prepared guest rooms and bathrooms to the hotel's standards.",
+        "Changed bed linen and towels and made beds neatly.",
+        "Restocked toiletries, minibars and room supplies.",
+        "Vacuumed, dusted and cleaned floors, furniture and windows.",
+        "Cleaned corridors, lobbies and other public areas.",
+        "Reported damage, faults and lost property to the housekeeping supervisor.",
+        "Finished the daily list of rooms on time, giving priority to early arrivals.",
+        "Used cleaning chemicals and equipment safely and correctly.",
+        "Respected guests' privacy and belongings at all times.",
+        "Worked in the hotel laundry, sorting, washing and folding linen.",
+        "Checked rooms before guests arrived to make sure nothing was missing."
+      ],
+      "profiles": [
+        "Room attendant who takes pride in clean, comfortable rooms. Works quickly and carefully, follows the hotel's standards and respects guests' privacy and belongings.",
+        "Hard-working housekeeping professional with experience in busy hotels. Cleans rooms and public areas to a high standard, reports faults promptly and finishes the daily list on time.",
+        "Reliable and detail-focused housekeeper who works well alone or in a team. Experienced with linen, laundry and room supplies, and with the safe use of cleaning products."
+      ],
+      "skills": [
+        "Room cleaning",
+        "Bed making",
+        "Bathroom cleaning",
+        "Laundry and linen",
+        "Public area cleaning",
+        "Safe use of cleaning chemicals",
+        "Attention to detail",
+        "Time management",
+        "Reporting faults",
+        "Guest privacy",
+        "Physical stamina",
+        "Teamwork"
+      ]
+    },
+    {
+      "key": "cleaner",
+      "title": "Cleaner",
+      "aliases": [
+        "cleaner",
+        "cleaning",
+        "cleaning operative",
+        "office cleaner",
+        "janitor",
+        "commercial cleaner",
+        "industrial cleaner",
+        "cleaning staff",
+        "cleaning assistant",
+        "cleaning lady"
+      ],
+      "duties": [
+        "Cleaned offices, shops, homes and common areas to an agreed schedule.",
+        "Vacuumed, mopped and polished floors of different types.",
+        "Cleaned and restocked toilets, kitchens and break rooms.",
+        "Dusted and wiped desks, furniture, windows and touch points.",
+        "Emptied bins and sorted waste and recycling correctly.",
+        "Used cleaning machines and chemicals safely and stored them correctly.",
+        "Reported damage, leaks and supplies that were running low.",
+        "Carried out deep cleans, including cleaning after building work.",
+        "Worked alone with keys and alarm codes, and locked up securely.",
+        "Followed health and safety rules and wore protective equipment."
+      ],
+      "profiles": [
+        "Reliable cleaner who leaves every space spotless. Works to a schedule, pays attention to detail and uses cleaning products and machines safely.",
+        "Hard-working cleaning professional with experience in offices, shops and homes. Trusted to work alone with keys and alarm codes, and always on time.",
+        "Thorough and organised cleaner who takes pride in the work. Experienced with daily cleaning, deep cleans and floor care, and quick to report anything that needs fixing."
+      ],
+      "skills": [
+        "General cleaning",
+        "Floor care",
+        "Toilet and kitchen cleaning",
+        "Deep cleaning",
+        "Safe use of cleaning chemicals",
+        "Cleaning machines",
+        "Waste and recycling",
+        "Health and safety",
+        "Time management",
+        "Trustworthiness",
+        "Attention to detail",
+        "Working alone"
+      ]
+    },
+    {
+      "key": "restaurant-manager",
+      "title": "Restaurant manager",
+      "aliases": [
+        "restaurant manager",
+        "assistant restaurant manager",
+        "food and beverage manager",
+        "f&b manager",
+        "food and beverage supervisor",
+        "restaurant supervisor",
+        "bar manager",
+        "hotel manager",
+        "duty manager",
+        "outlet manager",
+        "maitre d",
+        "hospitality manager"
+      ],
+      "duties": [
+        "Led the daily running of the restaurant, from opening to closing.",
+        "Planned staff rotas to match bookings and expected busy periods.",
+        "Trained, coached and motivated waiting, bar and support staff.",
+        "Greeted guests, handled reservations and made sure service ran smoothly.",
+        "Resolved guest complaints quickly and turned problems into good experiences.",
+        "Controlled costs, stock and wastage and placed orders with suppliers.",
+        "Checked takings, cash-ups and daily sales reports.",
+        "Worked with the head chef on menus, specials and pricing.",
+        "Made sure the team followed food hygiene, health and safety and licensing rules.",
+        "Organised banquets, weddings and private events.",
+        "Tracked guest feedback and online reviews and acted on them.",
+        "Ran team briefings before each service."
+      ],
+      "profiles": [
+        "Restaurant manager who leads by example on the floor. Experienced in training teams, planning rotas and keeping service smooth, with a strong focus on guest satisfaction and cost control.",
+        "Hospitality leader with experience in hotel and restaurant operations. Manages staff, stock and suppliers carefully, and makes sure every shift follows hygiene, safety and licensing rules.",
+        "Calm and organised food and beverage professional who builds strong teams. Comfortable with budgets, sales reports and events, and quick to solve problems for guests and staff."
+      ],
+      "skills": [
+        "Team leadership",
+        "Staff training",
+        "Rota planning",
+        "Cost control",
+        "Stock and supplier management",
+        "Guest relations",
+        "Complaint handling",
+        "Cash and sales reporting",
+        "Food hygiene",
+        "Health and safety",
+        "Event management",
+        "Problem solving"
+      ]
+    },
+    {
+      "key": "domestic-worker",
+      "title": "Domestic worker",
+      "aliases": [
+        "domestic worker",
+        "domestic helper",
+        "domestic assistant",
+        "housemaid",
+        "house helper",
+        "home help",
+        "live-in housekeeper",
+        "private housekeeper",
+        "domestic"
+      ],
+      "duties": [
+        "Cleaned and tidied the family home every day, including kitchens and bathrooms.",
+        "Washed, ironed and folded clothes and household linen.",
+        "Prepared family meals and kept the kitchen clean and organised.",
+        "Did the household shopping and kept track of food and supplies.",
+        "Looked after children, including school runs, meals and homework time.",
+        "Helped care for elderly family members with everyday tasks.",
+        "Looked after pets and plants, including when the family was away.",
+        "Followed the family's routines, preferences and house rules.",
+        "Kept the family's home and belongings private and secure.",
+        "Helped prepare the home for guests and family events."
+      ],
+      "profiles": [
+        "Trusted domestic worker who keeps the family home clean, organised and running smoothly. Experienced with cleaning, laundry, cooking and shopping, and respects the family's privacy.",
+        "Caring and reliable home helper who fits easily into family routines. Comfortable looking after children and elderly family members as well as the house.",
+        "Hard-working domestic assistant who takes pride in a well-kept home. Organised, honest and quick to learn each family's preferences."
+      ],
+      "skills": [
+        "House cleaning",
+        "Laundry and ironing",
+        "Cooking",
+        "Grocery shopping",
+        "Childcare",
+        "Elderly support",
+        "Pet care",
+        "Organisation",
+        "Trustworthiness",
+        "Discretion",
+        "Time management",
+        "Following instructions"
+      ]
+    },
+    {
+      "key": "caregiver",
+      "title": "Caregiver",
+      "aliases": [
+        "caregiver",
+        "care giver",
+        "carer",
+        "care worker",
+        "care assistant",
+        "elderly carer",
+        "elderly caregiver",
+        "personal care assistant",
+        "support worker",
+        "home carer",
+        "home care worker",
+        "healthcare assistant",
+        "health care assistant",
+        "companion"
+      ],
+      "duties": [
+        "Helped elderly people with washing, dressing, eating and moving around safely.",
+        "Gave medicines at the right times, following the care plan and instructions.",
+        "Prepared healthy meals and supported people to eat and drink well.",
+        "Kept the person's home clean, tidy and safe.",
+        "Kept people company, talked with them and encouraged daily activity.",
+        "Went with people to medical appointments and on errands.",
+        "Noticed changes in health or mood and reported them to family or nurses.",
+        "Used safe moving and handling techniques and equipment.",
+        "Kept daily care notes clear and up to date.",
+        "Respected each person's dignity, privacy and choices.",
+        "Supported people living with dementia or reduced mobility."
+      ],
+      "profiles": [
+        "Caring and patient caregiver who supports elderly people to live safely and comfortably at home. Experienced with personal care, medicines, meals and companionship.",
+        "Reliable care worker who treats every person with dignity and respect. Notices changes in health quickly, keeps clear care notes and works closely with families and nurses.",
+        "Kind and calm carer with experience supporting people living with dementia and reduced mobility. Skilled in safe moving and handling and in building trust with the people they support."
+      ],
+      "skills": [
+        "Personal care",
+        "Medication support",
+        "Moving and handling",
+        "Meal preparation",
+        "Dementia care",
+        "Companionship",
+        "Care notes",
+        "First aid",
+        "Patience",
+        "Empathy",
+        "Communication with families",
+        "Housekeeping"
+      ]
+    },
+    {
+      "key": "nurse",
+      "title": "Nurse",
+      "aliases": [
+        "nurse",
+        "registered nurse",
+        "staff nurse",
+        "nursing assistant",
+        "assistant nurse",
+        "practical nurse",
+        "clinic nurse",
+        "hospital nurse",
+        "care home nurse",
+        "nursing"
+      ],
+      "duties": [
+        "Assessed patients, took vital signs and recorded observations accurately.",
+        "Gave medicines and treatments as prescribed and in line with procedures.",
+        "Planned and delivered patient care with doctors and the wider care team.",
+        "Cleaned and dressed wounds and looked after patients after surgery.",
+        "Kept patient records complete, accurate and confidential.",
+        "Explained care and treatment to patients and families clearly and kindly.",
+        "Followed infection control and hygiene procedures at all times.",
+        "Responded calmly to emergencies and changes in a patient's condition.",
+        "Supported patients with personal care, eating and moving safely.",
+        "Guided and supported nursing assistants and new staff."
+      ],
+      "profiles": [
+        "Registered nurse who gives safe, kind and professional care. Experienced with assessments, medicines and wound care, and keeps clear and accurate patient records.",
+        "Calm and organised nurse who works well under pressure on busy wards. Communicates clearly with patients, families and doctors and follows infection control rules closely.",
+        "Caring nursing professional who puts patients' dignity first. Comfortable in hospitals, clinics and care homes, and happy to support and guide newer colleagues."
+      ],
+      "skills": [
+        "Patient assessment",
+        "Vital signs",
+        "Medication administration",
+        "Wound care",
+        "Infection control",
+        "Patient records",
+        "Care planning",
+        "Emergency response",
+        "Patient communication",
+        "Teamwork",
+        "Empathy",
+        "Attention to detail"
+      ]
+    },
+    {
+      "key": "nanny",
+      "title": "Nanny",
+      "aliases": [
+        "nanny",
+        "babysitter",
+        "baby sitter",
+        "childminder",
+        "child minder",
+        "au pair",
+        "childcare worker",
+        "child carer",
+        "governess",
+        "nursery assistant"
+      ],
+      "duties": [
+        "Looked after children's daily needs, including meals, baths and bedtimes.",
+        "Planned play, learning and outdoor activities suited to each child's age.",
+        "Took children to and from school, clubs and appointments.",
+        "Helped with homework and reading.",
+        "Prepared healthy meals and snacks for the children.",
+        "Kept the children's rooms, clothes and toys clean and tidy.",
+        "Kept children safe at home and outside, following the parents' rules.",
+        "Shared daily updates with parents about routines, meals and behaviour.",
+        "Comforted children when they were unwell and gave first aid when needed.",
+        "Encouraged good manners, independence and healthy habits."
+      ],
+      "profiles": [
+        "Caring and responsible nanny who keeps children safe, happy and busy. Plans fun and educational activities and follows each family's routines and rules.",
+        "Patient and energetic childcare professional with experience caring for babies and school-age children. Shares clear daily updates with parents and builds trust quickly.",
+        "Reliable nanny who helps children learn and grow. Comfortable with meals, school runs, homework and bedtimes, and calm in any situation."
+      ],
+      "skills": [
+        "Childcare",
+        "Child safety",
+        "Activity planning",
+        "Homework help",
+        "Meal preparation",
+        "Paediatric first aid",
+        "Routines and bedtimes",
+        "School runs",
+        "Communication with parents",
+        "Patience",
+        "Creativity",
+        "Reliability"
+      ]
+    },
+    {
+      "key": "construction-worker",
+      "title": "Construction worker",
+      "aliases": [
+        "construction worker",
+        "labourer",
+        "laborer",
+        "general labourer",
+        "builder",
+        "construction labourer",
+        "site worker",
+        "building worker",
+        "mason",
+        "bricklayer",
+        "tiler",
+        "plasterer",
+        "steel fixer",
+        "concrete worker",
+        "scaffolder",
+        "construction"
+      ],
+      "duties": [
+        "Prepared building sites, including clearing, digging and setting out.",
+        "Mixed and poured concrete, mortar and plaster.",
+        "Built walls with blocks and bricks to plans and levels.",
+        "Carried and moved materials safely, by hand and with machinery.",
+        "Put up and took down scaffolding and formwork under supervision.",
+        "Laid tiles and finished floors and walls.",
+        "Used hand tools and power tools safely and kept them in good condition.",
+        "Followed site health and safety rules and wore protective equipment at all times.",
+        "Kept the site tidy and removed waste.",
+        "Worked with engineers, foremen and other trades to finish work on time."
+      ],
+      "profiles": [
+        "Hard-working construction worker with experience on residential and commercial sites. Skilled with concrete, blockwork and finishing, and always follows site safety rules.",
+        "Reliable builder who takes pride in solid, accurate work. Comfortable with hand and power tools, reading simple plans and working as part of a busy site team.",
+        "Strong and dependable site worker who learns new tasks quickly. Keeps the site safe and tidy and helps the team finish work on time."
+      ],
+      "skills": [
+        "Concrete work",
+        "Blockwork and bricklaying",
+        "Tiling",
+        "Plastering",
+        "Scaffolding",
+        "Formwork",
+        "Hand and power tools",
+        "Reading plans",
+        "Site safety",
+        "Manual handling",
+        "Teamwork",
+        "Physical stamina"
+      ]
+    },
+    {
+      "key": "electrician",
+      "title": "Electrician",
+      "aliases": [
+        "electrician",
+        "electrical technician",
+        "electrical installer",
+        "maintenance electrician",
+        "electrician assistant",
+        "electrical worker",
+        "auto electrician"
+      ],
+      "duties": [
+        "Installed wiring, sockets, lighting and distribution boards in homes and businesses.",
+        "Read and followed electrical drawings and plans.",
+        "Tested circuits and installations, and found and fixed faults.",
+        "Carried out planned maintenance and repairs on electrical systems.",
+        "Installed and connected air conditioning units, water heaters and appliances.",
+        "Fitted cable trays, conduits and trunking.",
+        "Followed electrical safety rules and isolated circuits before work.",
+        "Recorded test results and job details accurately.",
+        "Explained work and safety advice clearly to customers.",
+        "Worked with other trades on building and renovation projects."
+      ],
+      "profiles": [
+        "Electrician with experience in homes, shops and new buildings. Installs, tests and repairs electrical systems safely and to regulations.",
+        "Practical and careful electrician who finds and fixes faults quickly. Reads drawings with confidence and keeps clear records of tests and work done.",
+        "Reliable electrical technician who works well alone or with other trades. Focused on safety, quality and leaving customers with a clear explanation of the work."
+      ],
+      "skills": [
+        "Electrical installation",
+        "Wiring",
+        "Fault finding",
+        "Testing and inspection",
+        "Reading drawings",
+        "Distribution boards",
+        "Lighting installation",
+        "Air conditioning installation",
+        "Electrical safety",
+        "Hand and power tools",
+        "Customer service",
+        "Problem solving"
+      ]
+    },
+    {
+      "key": "plumber",
+      "title": "Plumber",
+      "aliases": [
+        "plumber",
+        "plumbing technician",
+        "plumbing",
+        "pipe fitter",
+        "pipefitter",
+        "heating engineer",
+        "plumber assistant",
+        "solar water heater technician"
+      ],
+      "duties": [
+        "Installed and repaired water pipes, drains and bathroom fittings.",
+        "Fitted sinks, toilets, showers, baths and kitchen appliances.",
+        "Found and fixed leaks, blockages and low water pressure.",
+        "Installed and serviced water heaters and solar water heating systems.",
+        "Read plans, and measured and cut pipes to size.",
+        "Tested systems for leaks before handing over work.",
+        "Followed health and safety rules and worked safely at height and in tight spaces.",
+        "Gave customers clear advice and quotes for repairs.",
+        "Kept tools, the van and stock organised.",
+        "Worked with builders and other trades on new buildings and renovations."
+      ],
+      "profiles": [
+        "Plumber with experience in homes, hotels and new buildings. Installs and repairs pipes, fittings and water heaters neatly and safely.",
+        "Practical and reliable plumber who finds and fixes leaks and blockages quickly. Gives customers clear advice and leaves every job clean and tidy.",
+        "Careful plumbing technician who works well alone or as part of a building team. Reads plans with confidence and tests every system before handing it over."
+      ],
+      "skills": [
+        "Pipe installation",
+        "Bathroom and kitchen fitting",
+        "Leak detection",
+        "Drain unblocking",
+        "Water heaters",
+        "Solar water heating",
+        "Reading plans",
+        "Pipe cutting and joining",
+        "Health and safety",
+        "Customer service",
+        "Problem solving",
+        "Hand and power tools"
+      ]
+    },
+    {
+      "key": "painter",
+      "title": "Painter and decorator",
+      "aliases": [
+        "painter",
+        "decorator",
+        "painter and decorator",
+        "house painter",
+        "building painter",
+        "wall painter",
+        "painting"
+      ],
+      "duties": [
+        "Prepared walls, ceilings and woodwork by cleaning, filling and sanding.",
+        "Painted interior and exterior surfaces neatly with brushes, rollers and sprayers.",
+        "Protected floors, furniture and fittings before starting work.",
+        "Applied primers, sealants and waterproof coatings.",
+        "Hung wallpaper and applied decorative finishes.",
+        "Mixed paints and matched colours to customers' choices.",
+        "Worked safely on ladders, platforms and scaffolding.",
+        "Cleaned tools and left each room tidy at the end of the day.",
+        "Finished work on time on homes, hotels and commercial buildings.",
+        "Advised customers on paints, colours and finishes."
+      ],
+      "profiles": [
+        "Painter and decorator who delivers a clean, even finish every time. Careful with preparation, protects furniture and leaves the site tidy.",
+        "Experienced painter for homes, hotels and commercial buildings, inside and out. Works safely at height and finishes jobs on time.",
+        "Detail-focused decorator who takes pride in neat, lasting work. Comfortable with wallpaper and decorative finishes, and with advising customers on colours."
+      ],
+      "skills": [
+        "Surface preparation",
+        "Interior painting",
+        "Exterior painting",
+        "Spray painting",
+        "Wallpapering",
+        "Decorative finishes",
+        "Colour matching",
+        "Waterproofing",
+        "Working at height",
+        "Health and safety",
+        "Attention to detail",
+        "Time management"
+      ]
+    },
+    {
+      "key": "carpenter",
+      "title": "Carpenter",
+      "aliases": [
+        "carpenter",
+        "joiner",
+        "woodworker",
+        "cabinet maker",
+        "furniture maker",
+        "carpentry",
+        "kitchen fitter",
+        "shuttering carpenter",
+        "formwork carpenter"
+      ],
+      "duties": [
+        "Built and fitted doors, windows, kitchens and wardrobes.",
+        "Measured, cut and shaped wood and boards accurately.",
+        "Read drawings and worked out the materials needed.",
+        "Made formwork and shuttering for concrete on building sites.",
+        "Repaired and restored furniture, doors and wooden structures.",
+        "Installed skirting boards, frames and wooden floors.",
+        "Used hand tools, power tools and workshop machines safely.",
+        "Finished woodwork with sanding, staining and varnishing.",
+        "Kept the workshop and site clean and organised.",
+        "Worked with other trades to finish projects on time."
+      ],
+      "profiles": [
+        "Carpenter who builds and fits doors, kitchens and furniture to a high standard. Measures accurately, works safely and finishes every job neatly.",
+        "Experienced joiner comfortable in the workshop and on site. Reads drawings, chooses the right materials and works well with other trades.",
+        "Careful and creative woodworker who enjoys making and repairing furniture. Uses hand tools and machines safely and takes pride in a good finish."
+      ],
+      "skills": [
+        "Joinery",
+        "Furniture making",
+        "Kitchen fitting",
+        "Door and window fitting",
+        "Formwork",
+        "Reading drawings",
+        "Measuring and cutting",
+        "Wood finishing",
+        "Power tools",
+        "Workshop machinery",
+        "Health and safety",
+        "Attention to detail"
+      ]
+    },
+    {
+      "key": "mechanic",
+      "title": "Car mechanic",
+      "aliases": [
+        "mechanic",
+        "car mechanic",
+        "auto mechanic",
+        "motor mechanic",
+        "vehicle technician",
+        "automotive technician",
+        "diesel mechanic",
+        "truck mechanic",
+        "garage mechanic",
+        "tyre fitter"
+      ],
+      "duties": [
+        "Serviced cars and vans, including oil, filter and brake changes.",
+        "Diagnosed engine, electrical and mechanical faults using diagnostic tools.",
+        "Repaired and replaced engines, gearboxes, clutches, suspension and brakes.",
+        "Carried out pre-test checks and prepared vehicles for inspection.",
+        "Fitted and balanced tyres and checked wheel alignment.",
+        "Explained faults, repairs and costs clearly to customers.",
+        "Recorded work done and parts used on job cards.",
+        "Ordered parts and kept the workshop stocked.",
+        "Followed workshop health and safety rules and disposed of waste oil correctly.",
+        "Kept tools and the workshop clean and organised."
+      ],
+      "profiles": [
+        "Car mechanic with experience servicing and repairing cars and vans. Finds faults quickly with diagnostic tools and gets vehicles back on the road safely.",
+        "Reliable vehicle technician who takes pride in careful, honest work. Explains repairs clearly to customers and keeps accurate job records.",
+        "Practical mechanic comfortable with engines, brakes, suspension and electrics. Works safely, keeps the workshop organised and learns new systems quickly."
+      ],
+      "skills": [
+        "Vehicle servicing",
+        "Engine diagnostics",
+        "Brake repair",
+        "Suspension and steering",
+        "Clutch and gearbox repair",
+        "Auto electrics",
+        "Tyre fitting",
+        "Diagnostic tools",
+        "Job cards",
+        "Workshop safety",
+        "Customer service",
+        "Problem solving"
+      ]
+    },
+    {
+      "key": "warehouse-worker",
+      "title": "Warehouse worker",
+      "aliases": [
+        "warehouse worker",
+        "warehouse operative",
+        "warehouse assistant",
+        "picker",
+        "packer",
+        "picker packer",
+        "order picker",
+        "stock handler",
+        "storekeeper",
+        "store keeper",
+        "forklift driver",
+        "forklift operator",
+        "loader",
+        "warehouse"
+      ],
+      "duties": [
+        "Picked and packed customer orders accurately and on time.",
+        "Received deliveries and checked goods against delivery notes.",
+        "Put stock away in the right locations and kept the warehouse organised.",
+        "Loaded and unloaded lorries and containers safely.",
+        "Operated forklifts and pallet trucks safely.",
+        "Scanned items and updated stock records in the warehouse system.",
+        "Carried out stock counts and reported damaged or missing goods.",
+        "Labelled, wrapped and prepared pallets for dispatch.",
+        "Followed health and safety rules and manual handling procedures.",
+        "Kept aisles, loading bays and work areas clean and clear."
+      ],
+      "profiles": [
+        "Reliable warehouse worker with experience in picking, packing and dispatch. Accurate with orders and stock, and always follows health and safety rules.",
+        "Hard-working warehouse operative comfortable with scanners, pallet trucks and forklifts. Keeps the warehouse organised and works well in a busy team.",
+        "Organised and physically fit stock handler who takes care with goods and paperwork. Quick to learn new systems and keeps work areas safe and tidy."
+      ],
+      "skills": [
+        "Order picking",
+        "Packing",
+        "Goods receiving",
+        "Stock control",
+        "Forklift operation",
+        "Pallet trucks",
+        "Barcode scanners",
+        "Loading and unloading",
+        "Manual handling",
+        "Health and safety",
+        "Accuracy",
+        "Teamwork"
+      ]
+    },
+    {
+      "key": "driver",
+      "title": "Delivery driver",
+      "aliases": [
+        "delivery driver",
+        "driver",
+        "van driver",
+        "courier",
+        "truck driver",
+        "lorry driver",
+        "hgv driver",
+        "bus driver",
+        "taxi driver",
+        "chauffeur",
+        "private driver",
+        "distribution driver",
+        "motorcycle courier",
+        "food delivery"
+      ],
+      "duties": [
+        "Delivered goods to homes and businesses safely and on time.",
+        "Planned efficient routes using GPS and delivery apps.",
+        "Loaded and unloaded the vehicle carefully and secured every load.",
+        "Checked delivery notes and collected signatures and payments.",
+        "Carried out daily vehicle checks and reported faults.",
+        "Kept the vehicle clean, tidy and well maintained.",
+        "Followed traffic laws and drove carefully in all conditions.",
+        "Dealt politely with customers and handled delivery problems calmly.",
+        "Kept accurate records of deliveries, fuel and mileage.",
+        "Handled fragile, heavy or high-value items with care."
+      ],
+      "profiles": [
+        "Safe and reliable driver with good knowledge of local roads. Delivers on time, handles goods with care and is polite with every customer.",
+        "Delivery driver who plans routes well and keeps to tight schedules. Checks the vehicle every day, keeps accurate records and handles payments carefully.",
+        "Friendly and dependable courier comfortable with vans, delivery apps and busy city traffic. Calm when plans change and focused on getting every delivery right."
+      ],
+      "skills": [
+        "Safe driving",
+        "Route planning",
+        "GPS and delivery apps",
+        "Loading and securing goods",
+        "Vehicle checks",
+        "Proof of delivery",
+        "Cash handling",
+        "Customer service",
+        "Time management",
+        "Record keeping",
+        "Manual handling",
+        "Local road knowledge"
+      ]
+    },
+    {
+      "key": "sales-assistant",
+      "title": "Sales assistant",
+      "aliases": [
+        "sales assistant",
+        "shop assistant",
+        "retail assistant",
+        "sales associate",
+        "cashier",
+        "store assistant",
+        "sales advisor",
+        "salesperson",
+        "sales person",
+        "shop worker",
+        "retail",
+        "merchandiser",
+        "supermarket assistant",
+        "checkout operator"
+      ],
+      "duties": [
+        "Welcomed customers, helped them find products and answered their questions.",
+        "Recommended products and offers to increase sales.",
+        "Served customers at the till and handled cash and card payments accurately.",
+        "Processed returns, exchanges and refunds in line with store policy.",
+        "Restocked shelves, checked prices and kept displays tidy and attractive.",
+        "Received deliveries and helped with stock counts.",
+        "Kept the shop floor, fitting rooms and storage areas clean.",
+        "Dealt with complaints politely and found solutions for customers.",
+        "Opened and closed the shop, including cash counts.",
+        "Helped the team meet daily and monthly sales targets."
+      ],
+      "profiles": [
+        "Friendly sales assistant who enjoys helping customers find what they need. Confident at the till, careful with cash and good at recommending products.",
+        "Customer-focused retail professional with experience in busy shops and supermarkets. Keeps shelves and displays tidy and helps the team reach its sales targets.",
+        "Reliable and positive shop assistant who stays polite and calm with every customer. Experienced with payments, returns, stock and opening and closing the store."
+      ],
+      "skills": [
+        "Customer service",
+        "Product knowledge",
+        "Sales and upselling",
+        "Cash handling",
+        "Point of sale systems",
+        "Returns and refunds",
+        "Visual merchandising",
+        "Stock replenishment",
+        "Stock counts",
+        "Complaint handling",
+        "Teamwork",
+        "Communication"
+      ]
+    },
+    {
+      "key": "farm-worker",
+      "title": "Farm worker",
+      "aliases": [
+        "farm worker",
+        "agricultural worker",
+        "farm hand",
+        "farmhand",
+        "fruit picker",
+        "vegetable picker",
+        "greenhouse worker",
+        "harvest worker",
+        "livestock worker",
+        "dairy worker",
+        "crop worker",
+        "agriculture",
+        "farmer"
+      ],
+      "duties": [
+        "Planted, watered and harvested fruit, vegetables and other crops.",
+        "Picked, sorted and packed produce to quality standards.",
+        "Worked in greenhouses, fields and orchards in all weather.",
+        "Fed and cared for animals and cleaned their pens and sheds.",
+        "Milked animals and kept milking equipment clean.",
+        "Operated tractors and farm machinery safely.",
+        "Applied fertiliser and plant protection products following safety rules.",
+        "Repaired fences, irrigation systems and farm buildings.",
+        "Loaded produce for transport and kept records of quantities.",
+        "Followed health and safety and hygiene rules on the farm."
+      ],
+      "profiles": [
+        "Hard-working farm worker with experience in planting, harvesting and packing crops. Physically fit, reliable and comfortable working outdoors in all weather.",
+        "Dependable agricultural worker who cares well for animals and keeps farm areas clean. Operates tractors and farm machinery safely.",
+        "Careful and quick picker and packer who keeps produce to quality standards. Works well in a team and learns new farm tasks quickly."
+      ],
+      "skills": [
+        "Planting and harvesting",
+        "Picking and packing",
+        "Greenhouse work",
+        "Animal care",
+        "Milking",
+        "Tractor driving",
+        "Farm machinery",
+        "Irrigation",
+        "Crop protection",
+        "Health and safety",
+        "Physical stamina",
+        "Teamwork"
+      ]
+    },
+    {
+      "key": "gardener",
+      "title": "Gardener",
+      "aliases": [
+        "gardener",
+        "landscaper",
+        "landscape gardener",
+        "groundskeeper",
+        "grounds maintenance",
+        "garden maintenance",
+        "groundsman",
+        "pool cleaner",
+        "pool technician",
+        "horticulturist"
+      ],
+      "duties": [
+        "Mowed lawns, trimmed hedges and pruned trees and shrubs.",
+        "Planted flowers, shrubs and trees and looked after them through the seasons.",
+        "Installed, checked and repaired irrigation systems.",
+        "Removed weeds and applied fertiliser and plant protection products safely.",
+        "Kept paths, patios and outdoor areas clean and tidy.",
+        "Cleaned swimming pools and checked water quality.",
+        "Used and maintained garden machinery and tools safely.",
+        "Built simple landscaping features such as borders and paved areas.",
+        "Looked after hotel and villa gardens to a high standard for guests.",
+        "Disposed of green waste correctly."
+      ],
+      "profiles": [
+        "Gardener who keeps lawns, plants and outdoor spaces healthy and well presented. Experienced with irrigation, pruning and the safe use of garden machinery.",
+        "Reliable landscaper with experience caring for hotel, villa and private gardens. Works carefully, plans tasks by season and leaves every area tidy.",
+        "Hard-working groundskeeper comfortable with gardens and swimming pools. Physically fit, works well outdoors and takes pride in a well-kept space."
+      ],
+      "skills": [
+        "Lawn care",
+        "Pruning and hedge trimming",
+        "Planting",
+        "Irrigation systems",
+        "Weed control",
+        "Garden machinery",
+        "Landscaping",
+        "Pool cleaning",
+        "Water testing",
+        "Health and safety",
+        "Physical stamina",
+        "Attention to detail"
+      ]
+    },
+    {
+      "key": "security-guard",
+      "title": "Security guard",
+      "aliases": [
+        "security guard",
+        "security officer",
+        "security",
+        "guard",
+        "doorman",
+        "door supervisor",
+        "night watchman",
+        "watchman",
+        "cctv operator",
+        "security supervisor",
+        "patrol officer"
+      ],
+      "duties": [
+        "Guarded buildings, sites and property during day and night shifts.",
+        "Patrolled the premises and checked doors, windows and alarms.",
+        "Checked visitors, vehicles and deliveries at the entrance.",
+        "Watched CCTV cameras and reported anything suspicious.",
+        "Responded to alarms, incidents and emergencies calmly and quickly.",
+        "Wrote clear incident reports and kept the daily log up to date.",
+        "Helped guests and staff with questions and directions.",
+        "Dealt with difficult people politely and called the police when needed.",
+        "Followed fire safety and evacuation procedures.",
+        "Worked at events, hotels, shops and building sites."
+      ],
+      "profiles": [
+        "Alert and reliable security guard who keeps people and property safe. Experienced with patrols, access control and CCTV, and calm in emergencies.",
+        "Professional security officer who stays polite and firm with visitors. Writes clear incident reports and follows procedures carefully.",
+        "Dependable security guard comfortable with night shifts, events and busy entrances. Notices problems early and acts quickly and calmly."
+      ],
+      "skills": [
+        "Patrolling",
+        "Access control",
+        "CCTV monitoring",
+        "Incident reporting",
+        "Emergency response",
+        "Fire safety",
+        "Conflict management",
+        "Customer service",
+        "First aid",
+        "Observation",
+        "Communication",
+        "Reliability"
+      ]
+    },
+    {
+      "key": "office-administrator",
+      "title": "Office administrator",
+      "aliases": [
+        "office administrator",
+        "administrator",
+        "administrative assistant",
+        "admin assistant",
+        "office assistant",
+        "secretary",
+        "personal assistant",
+        "executive assistant",
+        "office manager",
+        "clerk",
+        "office clerk",
+        "data entry clerk",
+        "data entry",
+        "back office",
+        "admin"
+      ],
+      "duties": [
+        "Answered phone calls and emails and passed messages on promptly.",
+        "Managed calendars, booked meetings and organised travel.",
+        "Prepared letters, reports and presentations in Word, Excel and PowerPoint.",
+        "Entered and updated data in company systems accurately.",
+        "Filed paper and digital documents and kept records organised.",
+        "Ordered office supplies and dealt with suppliers.",
+        "Processed invoices and expenses and passed them to the accounts team.",
+        "Welcomed visitors and looked after the office reception area.",
+        "Took notes at meetings and followed up on actions.",
+        "Supported managers and teams with day-to-day tasks.",
+        "Kept confidential information private in line with data protection rules."
+      ],
+      "profiles": [
+        "Organised office administrator who keeps the office running smoothly. Confident with Microsoft Office, calendars and records, and quick to respond to colleagues and clients.",
+        "Reliable administrative assistant with a good eye for detail. Handles phone calls, emails, data entry and invoices accurately and keeps information confidential.",
+        "Friendly and efficient office professional who supports managers and teams with day-to-day work. Plans ahead, follows up on tasks and learns new systems quickly."
+      ],
+      "skills": [
+        "Microsoft Office",
+        "Excel",
+        "Data entry",
+        "Calendar management",
+        "Filing and record keeping",
+        "Email and phone handling",
+        "Invoice processing",
+        "Meeting notes",
+        "Organisation",
+        "Confidentiality",
+        "Attention to detail",
+        "Communication"
+      ]
+    },
+    {
+      "key": "accountant",
+      "title": "Accountant",
+      "aliases": [
+        "accountant",
+        "accounts assistant",
+        "accounting assistant",
+        "bookkeeper",
+        "book keeper",
+        "accounts payable",
+        "accounts receivable",
+        "finance assistant",
+        "financial accountant",
+        "payroll officer",
+        "payroll",
+        "auditor",
+        "audit assistant",
+        "tax assistant",
+        "accounting"
+      ],
+      "duties": [
+        "Recorded daily transactions and kept the accounts accurate and up to date.",
+        "Processed supplier invoices and customer payments.",
+        "Reconciled bank accounts and resolved differences.",
+        "Prepared VAT returns and supported tax submissions.",
+        "Ran payroll and recorded salaries and social insurance contributions.",
+        "Helped prepare monthly and year-end financial statements.",
+        "Followed up overdue payments and kept customer accounts up to date.",
+        "Supported external auditors with documents and explanations.",
+        "Prepared reports on costs, sales and budgets for management.",
+        "Used accounting software and Excel to keep records organised."
+      ],
+      "profiles": [
+        "Accountant with experience in bookkeeping, VAT and month-end closing. Accurate with numbers, organised with records and confident with accounting software and Excel.",
+        "Reliable accounts professional who keeps finances clear and on time. Experienced with invoices, bank reconciliations, payroll and supporting audits.",
+        "Detail-focused finance assistant who explains numbers clearly to managers. Works to deadlines and keeps financial information confidential."
+      ],
+      "skills": [
+        "Bookkeeping",
+        "Accounts payable",
+        "Accounts receivable",
+        "Bank reconciliation",
+        "VAT returns",
+        "Payroll",
+        "Financial statements",
+        "Month-end closing",
+        "Accounting software",
+        "Excel",
+        "Attention to detail",
+        "Confidentiality"
+      ]
+    },
+    {
+      "key": "customer-service",
+      "title": "Customer service representative",
+      "aliases": [
+        "customer service",
+        "customer service representative",
+        "customer service agent",
+        "customer service advisor",
+        "customer support",
+        "customer care",
+        "call centre agent",
+        "call center agent",
+        "contact centre agent",
+        "support agent",
+        "helpdesk",
+        "help desk"
+      ],
+      "duties": [
+        "Answered customer calls, emails and live chats quickly and politely.",
+        "Solved customer problems with orders, bookings, payments and accounts.",
+        "Recorded every contact accurately in the customer system.",
+        "Explained products, services and policies clearly.",
+        "Handled complaints calmly and passed complex cases to the right team.",
+        "Processed orders, changes, refunds and cancellations.",
+        "Followed up with customers to make sure their issue was solved.",
+        "Met targets for response times and customer satisfaction.",
+        "Kept customer information confidential in line with data protection rules.",
+        "Shared common customer issues with the team to help improve the service."
+      ],
+      "profiles": [
+        "Customer service representative who solves problems quickly and kindly. Experienced with calls, emails and live chat, and keeps accurate records of every contact.",
+        "Patient and positive support agent who stays calm with upset customers. Explains products and policies clearly and follows up until the issue is solved.",
+        "Organised customer care professional comfortable with busy contact centres and customer systems. Works well to targets and keeps customer information safe."
+      ],
+      "skills": [
+        "Customer service",
+        "Phone and email support",
+        "Live chat",
+        "Complaint handling",
+        "Problem solving",
+        "CRM systems",
+        "Order processing",
+        "Refunds and cancellations",
+        "Active listening",
+        "Patience",
+        "Data protection",
+        "Fast and accurate typing"
+      ]
+    },
+    {
+      "key": "software-developer",
+      "title": "Software developer",
+      "aliases": [
+        "software developer",
+        "software engineer",
+        "developer",
+        "programmer",
+        "web developer",
+        "front end developer",
+        "frontend developer",
+        "back end developer",
+        "backend developer",
+        "full stack developer",
+        "fullstack developer",
+        "mobile developer",
+        "app developer",
+        "software",
+        "coder"
+      ],
+      "duties": [
+        "Designed, built and tested features for web and mobile applications.",
+        "Wrote clean, readable and well-tested code.",
+        "Built and maintained APIs and connected applications to databases.",
+        "Worked with designers, product managers and other developers to plan new features.",
+        "Reviewed colleagues' code and shared helpful feedback.",
+        "Found and fixed bugs and improved application performance.",
+        "Wrote technical documentation for features and systems.",
+        "Used Git for version control and worked with automated testing and deployment.",
+        "Improved the security and accessibility of applications.",
+        "Supported users and colleagues with technical questions.",
+        "Took part in planning meetings and agile sprints."
+      ],
+      "profiles": [
+        "Software developer who builds reliable, easy-to-use applications. Experienced across the front end and back end, and committed to clean, tested code.",
+        "Problem-solving software engineer who works closely with designers and product teams. Comfortable with APIs, databases and modern frameworks, and quick to learn new tools.",
+        "Developer focused on quality, performance and good teamwork. Reviews code carefully, writes clear documentation and enjoys improving how things work."
+      ],
+      "skills": [
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Python",
+        "SQL databases",
+        "REST APIs",
+        "Git",
+        "Automated testing",
+        "Agile methods",
+        "Problem solving",
+        "Technical documentation"
+      ]
+    },
+    {
+      "key": "marketing-assistant",
+      "title": "Marketing assistant",
+      "aliases": [
+        "marketing assistant",
+        "marketing executive",
+        "marketing coordinator",
+        "marketing officer",
+        "marketing manager",
+        "digital marketing",
+        "digital marketer",
+        "social media manager",
+        "social media assistant",
+        "content creator",
+        "marketing"
+      ],
+      "duties": [
+        "Planned and posted content on social media and tracked how it performed.",
+        "Wrote copy for websites, emails, adverts and brochures.",
+        "Helped plan and run marketing campaigns online and offline.",
+        "Created simple graphics and videos using design tools.",
+        "Managed paid advertising on social media and search engines.",
+        "Sent email newsletters and grew the mailing list.",
+        "Reported on website traffic, leads and campaign results.",
+        "Researched customers and competitors to find new ideas.",
+        "Organised events, trade shows and promotional activities.",
+        "Worked with designers, agencies and sales teams."
+      ],
+      "profiles": [
+        "Marketing assistant who plans, creates and measures content that reaches the right people. Comfortable with social media, email and simple design tools.",
+        "Creative and organised marketer who writes clearly and works well with designers and sales teams. Uses data to see what works and improve the next campaign.",
+        "Digital marketing professional experienced with social media, paid adverts and newsletters. Keeps campaigns on schedule and reports results clearly."
+      ],
+      "skills": [
+        "Social media marketing",
+        "Content writing",
+        "Email marketing",
+        "Paid social advertising",
+        "Google Ads",
+        "SEO",
+        "Canva",
+        "Google Analytics",
+        "Campaign planning",
+        "Market research",
+        "Event organisation",
+        "Reporting"
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "key": "hospitality",
+      "title": "Hospitality and tourism",
+      "aliases": [
+        "hospitality",
+        "hotel management",
+        "hospitality management",
+        "tourism",
+        "tourism management",
+        "hotel and tourism",
+        "travel and tourism",
+        "hotel school"
+      ],
+      "lines": [
+        "Studied hotel operations, including front office, housekeeping and food and beverage service.",
+        "Learned guest service, communication and complaint handling.",
+        "Covered tourism, travel and how the hospitality industry works.",
+        "Studied hospitality accounting, cost control and revenue basics.",
+        "Completed practical training in a hotel or restaurant.",
+        "Learned food hygiene, health and safety and teamwork in hospitality."
+      ]
+    },
+    {
+      "key": "culinary",
+      "title": "Culinary arts",
+      "aliases": [
+        "culinary arts",
+        "culinary",
+        "cookery",
+        "cooking",
+        "chef course",
+        "professional cookery",
+        "pastry",
+        "bakery",
+        "catering"
+      ],
+      "lines": [
+        "Learned cooking techniques for meat, fish, vegetables, sauces and pastry.",
+        "Studied menu planning, food costing and presentation.",
+        "Covered food hygiene, HACCP and allergen management.",
+        "Practised kitchen organisation, preparation and timing for service.",
+        "Completed practical training in a professional kitchen.",
+        "Learned about ingredients, nutrition and international cuisines."
+      ]
+    },
+    {
+      "key": "nursing",
+      "title": "Nursing and healthcare",
+      "aliases": [
+        "nursing",
+        "nurse",
+        "healthcare",
+        "health care",
+        "care",
+        "caregiving",
+        "care certificate",
+        "health and social care",
+        "nursing assistant",
+        "midwifery"
+      ],
+      "lines": [
+        "Studied anatomy, physiology and common health conditions.",
+        "Learned patient care, giving medicines and infection control.",
+        "Practised taking vital signs, wound care and first aid.",
+        "Covered communication with patients, families and care teams.",
+        "Completed clinical placements in hospitals or care settings.",
+        "Learned about patient dignity, ethics and confidentiality."
+      ]
+    },
+    {
+      "key": "business",
+      "title": "Business and accounting",
+      "aliases": [
+        "business",
+        "business administration",
+        "business studies",
+        "management",
+        "accounting",
+        "finance",
+        "economics",
+        "mba",
+        "bba",
+        "commerce",
+        "banking"
+      ],
+      "lines": [
+        "Studied management, marketing, finance and business law.",
+        "Learned financial accounting, bookkeeping and how to read financial statements.",
+        "Covered economics, business strategy and decision making.",
+        "Used Excel and business software for analysis and reports.",
+        "Worked on group projects, presentations and case studies.",
+        "Learned about human resources, leadership and organisation."
+      ]
+    },
+    {
+      "key": "computing",
+      "title": "Computer science and IT",
+      "aliases": [
+        "computer science",
+        "computing",
+        "information technology",
+        "it",
+        "software engineering",
+        "programming",
+        "web development",
+        "coding bootcamp",
+        "bootcamp",
+        "data science",
+        "informatics"
+      ],
+      "lines": [
+        "Studied programming, data structures and algorithms.",
+        "Built web and software projects alone and in teams.",
+        "Learned about databases, networks and operating systems.",
+        "Covered software design, testing and version control.",
+        "Studied the basics of cyber security and good security practice.",
+        "Completed a final project, from planning to a working application."
+      ]
+    },
+    {
+      "key": "engineering",
+      "title": "Engineering",
+      "aliases": [
+        "engineering",
+        "civil engineering",
+        "mechanical engineering",
+        "electrical engineering",
+        "engineer",
+        "architecture",
+        "construction management",
+        "quantity surveying"
+      ],
+      "lines": [
+        "Studied engineering mathematics, physics and materials.",
+        "Learned technical drawing and computer-aided design (CAD).",
+        "Worked on design projects, from calculations to final drawings.",
+        "Covered health and safety, standards and regulations.",
+        "Completed laboratory work and site or workshop training.",
+        "Learned project planning, teamwork and technical reporting."
+      ]
+    },
+    {
+      "key": "secondary-school",
+      "title": "Secondary school",
+      "aliases": [
+        "secondary school",
+        "high school",
+        "lyceum",
+        "lykeio",
+        "apolytirion",
+        "school leaving certificate",
+        "gymnasium",
+        "a levels",
+        "gcse",
+        "baccalaureate",
+        "school"
+      ],
+      "lines": [
+        "Completed general secondary education, including languages, mathematics and science.",
+        "Studied English as a foreign language.",
+        "Took part in school projects, sports and clubs.",
+        "Gained basic computer skills.",
+        "Developed teamwork, communication and study skills.",
+        "Finished school with a school leaving certificate."
+      ]
+    },
+    {
+      "key": "vocational",
+      "title": "Vocational training (trades)",
+      "aliases": [
+        "vocational training",
+        "vocational school",
+        "technical school",
+        "apprenticeship",
+        "trade school",
+        "technical training",
+        "electrical installation course",
+        "plumbing course",
+        "welding",
+        "welding course",
+        "car mechanics",
+        "construction course"
+      ],
+      "lines": [
+        "Completed practical training in a trade alongside classroom learning.",
+        "Learned to use tools and equipment safely and correctly.",
+        "Studied technical drawings, measurements and materials.",
+        "Covered health and safety rules for the workplace.",
+        "Worked on real jobs under the supervision of experienced tradespeople.",
+        "Learned to find faults and solve practical problems."
+      ]
+    },
+    {
+      "key": "language",
+      "title": "Language course",
+      "aliases": [
+        "language course",
+        "english course",
+        "greek course",
+        "english",
+        "greek",
+        "language",
+        "ielts",
+        "toefl",
+        "cambridge english",
+        "russian course",
+        "german course",
+        "french course"
+      ],
+      "lines": [
+        "Improved speaking, listening, reading and writing.",
+        "Practised conversation for work and everyday situations.",
+        "Studied grammar and vocabulary for professional use.",
+        "Prepared for an official language exam.",
+        "Practised writing emails and short reports.",
+        "Learned about the culture of the countries where the language is spoken."
+      ]
+    },
+    {
+      "key": "marketing",
+      "title": "Marketing and communication",
+      "aliases": [
+        "marketing",
+        "digital marketing",
+        "communication",
+        "communications",
+        "media",
+        "journalism",
+        "public relations",
+        "advertising",
+        "graphic design",
+        "design"
+      ],
+      "lines": [
+        "Studied marketing strategy, branding and consumer behaviour.",
+        "Learned digital marketing, including social media, SEO and email.",
+        "Created campaigns and content for real or sample clients.",
+        "Covered market research, data and measuring results.",
+        "Practised presentations and writing for different audiences.",
+        "Used design and analytics tools in practical projects."
+      ]
+    }
+  ]
+}

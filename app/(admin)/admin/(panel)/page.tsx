@@ -26,12 +26,7 @@ import {
   listRecentChanges,
 } from "@/lib/admin/queries";
 import { canEdit, canView, roleLabel } from "@/lib/auth/roles";
-
-const CANDIDATE_BADGE: Record<string, { tone: StatusTone; label: string }> = {
-  pending: { tone: "neutral", label: "Pending" },
-  success: { tone: "success", label: "Success" },
-  rejected: { tone: "danger", label: "Rejected" },
-};
+import { APPLICATION_STATUS_BADGE, badgeFor } from "@/components/admin/status-labels";
 
 const JOB_BADGE: Record<string, { tone: StatusTone; label: string }> = {
   published: { tone: "success", label: "Published" },
@@ -201,43 +196,34 @@ async function DashboardMetrics() {
 
 async function ApplicationsActivity() {
   await connection();
-  const { activity, thisWeek, lastWeek } = await getCandidateInsights();
-  const total = activity.reduce((sum, d) => sum + d.count, 0);
-  const change = lastWeek ? Math.round(((thisWeek - lastWeek) / lastWeek) * 100) : null;
+  const { activity, periodCounts } = await getCandidateInsights();
 
   return (
     <Panel
       id="activity"
       title="Applications"
-      description="New candidates per day, last 14 days"
+      description="Candidate totals across common periods, with a daily trend for the last 14 days."
       action={{ href: "/admin/candidates", label: "All candidates" }}
       className="lg:col-span-2"
     >
-      <div className="mb-6 flex flex-wrap gap-x-8 gap-y-3">
-        <Figure label="Last 14 days" value={total} />
-        <Figure label="This week" value={thisWeek} />
-        <Figure
-          label="vs. previous week"
-          value={change === null ? "—" : `${change > 0 ? "+" : ""}${change}%`}
-          tone={change === null || change === 0 ? undefined : change > 0 ? "up" : "down"}
-        />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Figure label="Today" value={periodCounts.today} />
+        <Figure label="Last 7 days" value={periodCounts.last7Days} />
+        <Figure label="Last 30 days" value={periodCounts.last30Days} />
+        <Figure label="Last 3 months" value={periodCounts.last3Months} />
+        <Figure label="Last 6 months" value={periodCounts.last6Months} />
+        <Figure label="Last year" value={periodCounts.lastYear} />
       </div>
       <ActivityChart days={activity} />
     </Panel>
   );
 }
 
-function Figure({ label, value, tone }: { label: string; value: number | string; tone?: "up" | "down" }) {
+function Figure({ label, value }: { label: string; value: number | string }) {
   return (
-    <div>
+    <div className="rounded-xl border border-line bg-gray-3/40 px-3 py-2.5">
       <p className="text-xs text-gray-2">{label}</p>
-      <p
-        className={`font-heading text-xl font-semibold tabular-nums ${
-          tone === "up" ? "text-emerald-800" : tone === "down" ? "text-red-700" : "text-ink"
-        }`}
-      >
-        {value}
-      </p>
+      <p className="mt-1 font-heading text-xl font-semibold text-ink tabular-nums">{value}</p>
     </div>
   );
 }
@@ -253,8 +239,11 @@ async function CandidatePipeline() {
         totalLabel="applicants"
         items={[
           { key: "pending", label: "Pending review", count: statusCounts.pending, color: "bg-amber-400", href },
-          { key: "success", label: "Successful", count: statusCounts.success, color: "bg-emerald-500", href },
-          { key: "rejected", label: "Rejected", count: statusCounts.rejected, color: "bg-red-500", href },
+          { key: "under_review", label: "Under review", count: statusCounts.under_review, color: "bg-blue-500", href },
+          { key: "shortlisted", label: "Shortlisted", count: statusCounts.shortlisted, color: "bg-violet-500", href },
+          { key: "submitted", label: "Submitted", count: statusCounts.submitted, color: "bg-sky-500", href },
+          { key: "interview", label: "Interview", count: statusCounts.interview, color: "bg-orange-500", href },
+          { key: "hired", label: "Hired", count: statusCounts.hired, color: "bg-emerald-500", href },
         ]}
       />
       {statusCounts.pending > 0 && (
@@ -304,8 +293,8 @@ async function LatestApplications() {
       ) : (
         <ul className="-mx-2 flex flex-col">
           {latest.map((c) => {
-            const badge = CANDIDATE_BADGE[c.status] ?? { tone: "neutral" as const, label: c.status };
-            const initials = `${c.firstName[0] ?? ""}${c.lastName[0] ?? ""}`.toUpperCase();
+            const badge = badgeFor(APPLICATION_STATUS_BADGE, c.status);
+            const initials = `${c.candidate.firstName[0] ?? ""}${c.candidate.lastName[0] ?? ""}`.toUpperCase();
             return (
               <li key={c.id}>
                 <Link
@@ -320,7 +309,7 @@ async function LatestApplications() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">
-                      {c.firstName} {c.lastName}
+                      {c.candidate.firstName} {c.candidate.lastName}
                     </span>
                     <span className="block truncate text-xs text-gray-2">{c.job.title}</span>
                   </span>
@@ -343,7 +332,7 @@ async function LatestApplications() {
 async function JobsOverview() {
   await connection();
   const [statusCounts, { topJobs }] = await Promise.all([getJobStatusCounts(), getCandidateInsights()]);
-  const most = Math.max(1, ...topJobs.map((j) => j._count.candidates));
+  const most = Math.max(1, ...topJobs.map((j) => j._count.applications));
   const jobsHref = "/admin/jobs?sort=status&dir=desc";
 
   return (
@@ -395,12 +384,12 @@ async function JobsOverview() {
                         {badge.label}
                       </StatusBadge>
                     )}
-                    <span className="font-semibold text-ink tabular-nums">{job._count.candidates}</span>
+                    <span className="font-semibold text-ink tabular-nums">{job._count.applications}</span>
                   </span>
                   <span aria-hidden="true" className="mt-1.5 ml-7 block h-1.5 overflow-hidden rounded-full bg-gray-3">
                     <span
                       className="block h-full rounded-full bg-primary/70 transition-colors group-hover:bg-primary"
-                      style={{ width: `${(job._count.candidates / most) * 100}%` }}
+                      style={{ width: `${(job._count.applications / most) * 100}%` }}
                     />
                   </span>
                 </Link>

@@ -1,58 +1,39 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
-import { EMPTY_APPLICATION_FORM, ApplyUrl } from "./applyConfig";
+import type { CaptchaHandle } from "@/components/form/CaptchaWidget";
+import { CAPTCHA_ENABLED, CAPTCHA_FIELD } from "@/lib/captcha/config";
+import { submitApplication } from "@/lib/jobs/actions";
+import { EMPTY_APPLICATION_FORM, RESUME_EXTENSIONS, RESUME_MAX_BYTES, RESUME_MAX_MB } from "./applyConfig";
 import type { ApplicationFormData } from "./types";
 
-const ACCEPTED_RESUME_EXTENSIONS = [".pdf", ".docx"];
+const resumeExtension = (file: File) => file.name.split(".").pop()?.toLowerCase() ?? "";
 
-const isAcceptedResume = (file: File) =>
-  file.type === "application/pdf" ||
-  ACCEPTED_RESUME_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext));
-
-/**
- * Builds the multipart body for Manatal's
- * POST /career-page/{client_slug}/jobs/{id}/apply/
- * Required: full_name, email, resume. Optional: phone_number, linkedin, message.
- */
-const buildApplicationPayload = (formData: ApplicationFormData) => {
+/** Fields named as the server action expects them (lib/jobs/actions.ts). */
+const buildApplicationPayload = (formData: ApplicationFormData, captchaToken: string | null) => {
   const payload = new FormData();
-  payload.append("full_name", `${formData.firstName} ${formData.lastName}`.trim());
-  payload.append("email", formData.email.trim());
-
-  if (formData.phone) payload.append("phone_number", formData.phone.trim());
-  if (formData.linkedin) payload.append("linkedin", formData.linkedin.trim());
-  if (formData.coverLetter) payload.append("message", formData.coverLetter);
-  if (formData.resume) payload.append("resume", formData.resume, formData.resume.name);
-
+  payload.append("firstName", formData.firstName);
+  payload.append("lastName", formData.lastName);
+  payload.append("email", formData.email);
+  payload.append("phone", formData.phone);
+  payload.append("linkedin", formData.linkedin);
+  payload.append("coverLetter", formData.coverLetter);
+  if (formData.resume) payload.append("cv", formData.resume, formData.resume.name);
+  if (captchaToken) payload.append(CAPTCHA_FIELD, captchaToken);
   return payload;
 };
 
-/** Manatal returns Django REST errors: {"detail": "..."} or {"field": ["msg", ...]}. */
-const extractErrorMessage = (data: unknown, status: number): string => {
-  if (data && typeof data === "object") {
-    const d = data as Record<string, unknown>;
-    if (typeof d.detail === "string") return d.detail;
-    if (typeof d.message === "string") return d.message;
-
-    const fieldErrors = Object.entries(d)
-      .map(([field, msgs]) => {
-        const text = Array.isArray(msgs) ? msgs.join(" ") : String(msgs);
-        return `${field.replace(/_/g, " ")}: ${text}`;
-      })
-      .join("; ");
-    if (fieldErrors) return fieldErrors;
-  }
-  return `Submission failed (${status}). Please check your details and try again.`;
-};
-
-/** Owns form state, resume validation, and submission for the Manatal job application form. */
-export function useApplicationForm(jobId: number | string | undefined) {
+/** Owns form state, resume validation, and submission of a job application. */
+export function useApplicationForm(jobId: string) {
+  const t = useTranslations("apply.errors");
   const [formData, setFormData] = useState<ApplicationFormData>(EMPTY_APPLICATION_FORM);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Pass as `key` to the <input type="file"> so it clears on reset / rejected file.
   const [resumeInputKey, setResumeInputKey] = useState(0);
+  const captchaRef = useRef<CaptchaHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   const updateField = useCallback(
     <K extends keyof ApplicationFormData>(name: K, value: ApplicationFormData[K]) => {
@@ -63,8 +44,14 @@ export function useApplicationForm(jobId: number | string | undefined) {
 
   const setResume = useCallback(
     (file: File | null) => {
-      if (file && !isAcceptedResume(file)) {
-        setErrorMessage("Please upload your resume as a PDF or DOCX file.");
+      const problem =
+        file && !RESUME_EXTENSIONS.includes(resumeExtension(file))
+          ? t("resume_type")
+          : file && file.size > RESUME_MAX_BYTES
+            ? t("resume_size", { size: RESUME_MAX_MB })
+            : null;
+      if (problem) {
+        setErrorMessage(problem);
         updateField("resume", null);
         setResumeInputKey((k) => k + 1);
         return;
@@ -72,7 +59,7 @@ export function useApplicationForm(jobId: number | string | undefined) {
       updateField("resume", file);
       if (file) setErrorMessage(null);
     },
-    [updateField]
+    [t, updateField]
   );
 
   const resetForm = useCallback(() => {
@@ -80,6 +67,7 @@ export function useApplicationForm(jobId: number | string | undefined) {
     setSubmitted(false);
     setErrorMessage(null);
     setResumeInputKey((k) => k + 1);
+    setCaptchaToken(null);
   }, []);
 
   const isFormValid = useMemo(
@@ -89,9 +77,10 @@ export function useApplicationForm(jobId: number | string | undefined) {
           formData.lastName.trim() &&
           formData.email.trim() &&
           formData.phone.trim() &&
-          formData.resume
+          formData.resume &&
+          (!CAPTCHA_ENABLED || captchaToken)
       ),
-    [formData]
+    [formData, captchaToken]
   );
 
   const handleSubmit = useCallback(
@@ -99,41 +88,23 @@ export function useApplicationForm(jobId: number | string | undefined) {
       event.preventDefault();
       if (isSubmitting || !isFormValid) return;
 
-      if (jobId === undefined || jobId === null || jobId === "") {
-        setErrorMessage("This job is not available right now. Please refresh the page and try again.");
-        return;
-      }
-
       setErrorMessage(null);
       setIsSubmitting(true);
 
       try {
-        // Do NOT set Content-Type manually — the browser adds the multipart boundary.
-        const response = await fetch(ApplyUrl(String(jobId)), {
-          method: "POST",
-          body: buildApplicationPayload(formData),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => null);
-          throw new Error(extractErrorMessage(errorData, response.status));
-        }
-
-        setSubmitted(true);
-      } catch (err) {
-        // A TypeError here with no status usually means CORS / network failure.
-        const message =
-          err instanceof TypeError
-            ? "Could not reach the application server. Please try again later."
-            : err instanceof Error
-              ? err.message
-              : "An unexpected error occurred. Please try again.";
-        setErrorMessage(message);
+        const result = await submitApplication(jobId, buildApplicationPayload(formData, captchaToken));
+        if (result.ok) setSubmitted(true);
+        else setErrorMessage(result.message);
+      } catch {
+        // The action itself returns expected failures; a throw means the request didn't get through.
+        setErrorMessage(t("network"));
       } finally {
         setIsSubmitting(false);
+        // The token is spent whatever the answer was (a no-op once the success card replaced the form).
+        captchaRef.current?.reset();
       }
     },
-    [formData, jobId, isFormValid, isSubmitting]
+    [formData, captchaToken, jobId, isFormValid, isSubmitting, t]
   );
 
   return {
@@ -147,5 +118,7 @@ export function useApplicationForm(jobId: number | string | undefined) {
     isSubmitting,
     errorMessage,
     resumeInputKey,
+    captchaRef,
+    setCaptchaToken,
   };
 }

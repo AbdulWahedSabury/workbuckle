@@ -3,28 +3,31 @@ import { cn } from "@/lib/utils";
 
 // Mirrors the public site's inputs (components/form/InputField.tsx): filled
 // gray surface, rounded-xl, brand focus ring.
-const inputClass =
+export const inputClass =
   "h-12 w-full rounded-xl border border-transparent bg-gray-3 px-4 text-sm text-ink outline-none transition-[border-color,box-shadow,background-color] placeholder:text-gray-2/70 hover:border-ink/10 focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/15 aria-invalid:border-red-500 aria-invalid:bg-red-50/40";
 
-type BaseProps = {
+export type BaseProps = {
   name: string;
   label: string;
   error?: string[];
   hint?: React.ReactNode;
   required?: boolean;
+  /** Keep the label for screen readers only, e.g. when LocalizedField shows it above the tabs. */
+  hideLabel?: boolean;
 };
 
-function FieldShell({
+export function FieldShell({
   name,
   label,
   error,
   hint,
   required,
+  hideLabel,
   children,
 }: BaseProps & { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-semibold text-ink">
+      <label htmlFor={name} className={cn("text-sm font-semibold text-ink", hideLabel && "sr-only")}>
         {label} {required && <span className="text-red-600" aria-hidden="true">*</span>}
       </label>
       {children}

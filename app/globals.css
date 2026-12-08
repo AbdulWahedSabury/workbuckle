@@ -66,6 +66,36 @@
 }
 
 /*
+ * The CV Builder's document font (public/fonts/cv, SIL Open Font Licence). The PDF embeds the same
+ * files, so the HTML preview breaks lines where the PDF does. Browsers fetch a face only when a
+ * page uses it, so other pages never download these.
+ */
+@font-face {
+  font-family: "Manrope CV";
+  src: url("/fonts/cv/Manrope-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope CV";
+  src: url("/fonts/cv/Manrope-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope CV";
+  src: url("/fonts/cv/Manrope-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope CV";
+  src: url("/fonts/cv/Manrope-ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+
+/*
  * Admin dark theme. The admin panel is built only from the tokens above, so
  * swapping their values restyles all of it. `data-admin-theme` sits on the
  * admin root (AdminThemeProvider) and is matched from :root via :has() so
@@ -85,6 +115,8 @@
   --color-red-700: #fca5a5;
   --color-emerald-50: #0f2a20;
   --color-emerald-800: #6ee7b7;
+  --color-amber-50: #2a2210;
+  --color-amber-800: #fcd34d;
   color-scheme: dark;
 }
 
@@ -102,8 +134,53 @@
     --color-red-700: #fca5a5;
     --color-emerald-50: #0f2a20;
     --color-emerald-800: #6ee7b7;
+    --color-amber-50: #2a2210;
+    --color-amber-800: #fcd34d;
     color-scheme: dark;
   }
+}
+
+/*
+ * Thin, quiet scrollbars everywhere (page, admin sidebar, dropdowns): a slim
+ * rounded thumb on a transparent track that darkens on hover. Built from
+ * --color-ink, so it follows the admin dark theme too. Chrome, Edge and
+ * Firefox use the standard properties; Safari uses the ::-webkit rules.
+ * Utilities such as [scrollbar-width:none] (LocationChips) still win.
+ */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--color-ink) 22%, transparent) transparent;
+  }
+
+  *:hover {
+    scrollbar-color: color-mix(in oklab, var(--color-ink) 40%, transparent) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: color-mix(in oklab, var(--color-ink) 22%, transparent);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--color-ink) 40%, transparent);
+  }
+}
+
+/* Used by the admin sidebar; the base rule above already covers it, this keeps the class meaningful. */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,11 +6,11 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-// Reuse one client across hot reloads in development to avoid exhausting connections.
 const globalForPrisma = globalThis as unknown as {
   prisma?: ReturnType<typeof createPrismaClient>;
 };
 
+// Reused across dev hot reloads so each reload doesn't open a new connection pool.
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;

@@ -19,6 +19,8 @@ const buttonVariants = cva(
         ghost:
           'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
         link: 'text-primary underline-offset-4 hover:underline',
+        // Site style: rounded outline with a brand-tinted hover.
+        pill: 'rounded-full border border-ink/15 bg-white font-semibold text-ink hover:border-primary hover:bg-primary/10',
       },
       size: {
         default: 'h-9 px-4 py-2 has-[>svg]:px-3',

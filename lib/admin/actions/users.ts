@@ -4,10 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
+import { setFlash } from '@/lib/admin/flash-server';
 import type { ActionState, DeleteResult } from '@/lib/admin/action-state';
 import { formValues, isNotFound, isUniqueViolation, validationError } from '@/lib/admin/form';
 import { hashPassword } from '@/lib/auth/password';
 import { Role } from '@/lib/generated/prisma/enums';
+import { isUuid } from '@/lib/utils';
 import { userCreateSchema, userUpdateSchema } from '@/schemas/AdminSchemas';
 
 const LIST_PATH = '/admin/users';
@@ -18,6 +20,8 @@ function parse(formData: FormData) {
   return { values, input: { ...values, password } };
 }
 
+const clientExists = async (id: string) => (await prisma.client.count({ where: { id } })) > 0;
+
 export async function createUser(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
 
@@ -26,6 +30,9 @@ export async function createUser(_prev: ActionState, formData: FormData): Promis
   if (!result.success) return validationError(result.error, values);
 
   const { password, ...data } = result.data;
+  if (data.clientId && !(await clientExists(data.clientId))) {
+    return { errors: { clientId: ['This client no longer exists.'] }, values };
+  }
   try {
     await prisma.user.create({ data: { ...data, passwordHash: await hashPassword(password) } });
   } catch (error) {
@@ -36,6 +43,7 @@ export async function createUser(_prev: ActionState, formData: FormData): Promis
   }
 
   revalidatePath(LIST_PATH);
+  await setFlash(`User ${data.email} created.`);
   redirect(LIST_PATH);
 }
 
@@ -56,6 +64,9 @@ export async function updateUser(
   if (id === admin.id && data.role !== Role.ADMIN) {
     return { errors: { role: ["You can't remove your own admin access."] }, values };
   }
+  if (data.clientId && !(await clientExists(data.clientId))) {
+    return { errors: { clientId: ['This client no longer exists.'] }, values };
+  }
 
   try {
     await prisma.user.update({
@@ -73,11 +84,13 @@ export async function updateUser(
   }
 
   revalidatePath(LIST_PATH);
+  await setFlash(`User ${data.email} updated.`);
   redirect(LIST_PATH);
 }
 
 export async function deleteUser(id: string): Promise<DeleteResult> {
   const admin = await requireAdmin();
+  if (!isUuid(id)) return { error: 'This user no longer exists.' };
   if (id === admin.id) return { error: "You can't delete your own account." };
 
   // Accounts and sessions cascade with the user.

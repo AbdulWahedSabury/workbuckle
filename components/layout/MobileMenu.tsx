@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Logo from "@/components/ui/Logo";
-import type { NavLink } from "@/lib/home/types";
-import { useRoot } from "@/hooks/use-root";
+import LanguageSwitcher from "./LanguageSwitcher";
+import type { Menu } from "@/types/navigation";
 
 interface MobileMenuProps {
   open: boolean;
   onClose: () => void;
-  links: NavLink[];
+  /** Labels are keys under `navigation` in lang/*.json, as in the desktop header. */
+  links: Menu;
 }
 
 export default function MobileMenu({ open, onClose, links }: MobileMenuProps) {
-    const isHome = useRoot();
+  const t = useTranslations("navigation");
+  const h = useTranslations("layout.header");
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -43,7 +46,7 @@ export default function MobileMenu({ open, onClose, links }: MobileMenuProps) {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
-            aria-label="Mobile menu"
+            aria-label={h("mobile_menu")}
           >
             <div className="mb-8 flex items-center justify-between">
               <Logo />
@@ -52,31 +55,32 @@ export default function MobileMenu({ open, onClose, links }: MobileMenuProps) {
                 whileTap={{ scale: 0.95 }}
                 onClick={onClose}
                 className="flex size-11 items-center justify-center rounded-full bg-gray-3 text-ink"
-                aria-label="Close menu"
+                aria-label={h("close_menu")}
               >
                 <X className="size-5" />
               </motion.button>
             </div>
             <motion.nav
               className="flex flex-col"
-              aria-label="Mobile"
+              aria-label={h("mobile_nav")}
               initial="hidden"
               animate="show"
               variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } } }}
             >
               {links.map((link) => (
-                <motion.div key={link.label} variants={{ hidden: { opacity: 0, x: 24 }, show: { opacity: 1, x: 0 } }}>
+                <motion.div key={link.href} variants={{ hidden: { opacity: 0, x: 24 }, show: { opacity: 1, x: 0 } }}>
                   <Link
                     href={link.href}
                     onClick={onClose}
                     className="flex items-center justify-between border-b border-line py-4 font-heading text-lg font-medium text-ink"
                   >
-                    {link.label}
+                    {t(link.label)}
                     <ArrowRight className="size-4 text-gray-2" />
                   </Link>
                 </motion.div>
               ))}
             </motion.nav>
+            <LanguageSwitcher className="mt-8" onNavigate={onClose} />
           </motion.aside>
         </>
       )}
