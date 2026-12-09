@@ -15,6 +15,7 @@ import { applicationSchema, cvFileSchema } from '@/schemas/AdminSchemas';
 import type { PublicJobSummary } from '@/types/job';
 import type { z } from 'zod';
 import { scheduleCandidateIndexing, scheduleTalentProfile } from './indexing';
+import { findStoredCvVector } from './cv-vectors';
 import { matchPercent, toVectorLiteral } from './vector';
 
 // The public Job Matching tool (Mavromatis site, POST /api/match): a visitor
@@ -101,6 +102,11 @@ export async function submitPublicMatch(
  */
 async function readAndEmbed(cv: Cv): Promise<Indexed> {
   const hash = cvFileHash(cv.bytes);
+  // The same file embedded before (a returning visitor, or a CV already sent with an application):
+  // its stored text and vector are reused, so OpenAI is not called again (./cv-vectors.ts).
+  const stored = await findStoredCvVector(hash);
+  if (stored) return { text: stored.text, vector: stored.vector, hash };
+
   let text: string | null = null;
   try {
     text = await (await loadCvTextFromBytes())(cv.bytes, cv.ext);

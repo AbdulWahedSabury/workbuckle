@@ -1,12 +1,12 @@
 import 'server-only';
-import { EMBEDDING_DIMENSIONS, truncateWords } from './vector';
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, truncateWords } from './vector';
 
 // CV and job vectors come from OpenAI's embeddings API. The API is called once
 // per save (a job or a CV), never per search: matching itself is a pgvector
 // query. `dimensions` keeps the vector at 384 numbers, the size of the
 // vector(384) columns, so the database and every query stay as they are.
 const OPENAI_URL = 'https://api.openai.com/v1/embeddings';
-const MODEL = process.env.OPENAI_EMBEDDING_MODEL ?? 'text-embedding-3-small';
+const MODEL = EMBEDDING_MODEL;
 const TIMEOUT_MS = 20_000;
 const RETRY_DELAY_MS = 2_000;
 

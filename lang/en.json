@@ -86,6 +86,10 @@
       "cv_builder_edit": {
         "title": "Edit your CV",
         "description": "Build your CV in 6 steps, choose from 11 templates and download it as a PDF. Free, with no account, and your details stay on your device."
+      },
+      "job_matching": {
+        "title": "Job Matching",
+        "description": "Upload your CV and see the open jobs in Cyprus that fit your skills and experience best, ranked by match."
       }
     }
   },
@@ -661,13 +665,45 @@
       "items": {
         "job_matching": {
           "title": "Job Matching",
-          "description": "Tell us about your skills and experience and see the open positions that fit you best, ranked by how well you match."
+          "description": "Tell us about your skills and experience and see the open positions that fit you best, ranked by how well you match.",
+          "cta": "Find your matches"
         },
         "cv_builder": {
           "title": "CV Builder",
           "description": "Create a clean, professional CV step by step and download it ready to send with your applications.",
           "cta": "Build your CV"
         }
+      }
+    },
+    "job_matching": {
+      "hero_eyebrow": "Career & Life Tools",
+      "title": "Find the jobs that fit you",
+      "description": "Upload your CV and we compare it with every open position. In under a minute you see the jobs that fit your skills and experience best.",
+      "form_heading": "Your details & CV",
+      "consent": "I agree to Work Buckle keeping my CV and contact details in its talent pool to match me with jobs and contact me about them. My CV is read automatically, and employers may see an anonymised version of my profile without my name or contact details. See the <privacy>Privacy Policy</privacy>.",
+      "submit": "Find my matches",
+      "submitting": "Reading your CV and matching it, this can take up to a minute...",
+      "results": {
+        "title": "You're in our talent pool",
+        "saved": "Our team may contact you about these or other jobs.",
+        "list_title": "{count, plural, one {Your best match} other {Your # best matches}}",
+        "match": "{percent}% match",
+        "score_note": "The match score compares your CV with each job description. Use it to rank the jobs, not as a guarantee.",
+        "none": "There is no open job close to your CV right now. We keep your profile and will contact you when one fits.",
+        "unreadable": "We saved your CV, but we could not read its text, so we can't match it automatically. Try a text-based PDF or DOCX file, or browse all jobs.",
+        "browse_all": "Browse all jobs",
+        "start_over": "Match another CV",
+        "best_match": "Best match",
+        "rank": "#{rank}",
+        "details_label": "Job details",
+        "view_job": "View job",
+        "apply": "Apply now",
+        "kept": "Your details and CV stay in this browser for 24 hours, so Apply now sends your application in one click. Match another CV deletes them.",
+        "captcha_hint": "Confirm you're human to apply in one click.",
+        "applying": "Applying...",
+        "applied": "Applied",
+        "apply_failed": "We could not send your application.",
+        "full_form": "Use the application form"
       }
     }
   },

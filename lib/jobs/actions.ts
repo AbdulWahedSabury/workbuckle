@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { submitPublicApplication, type ApplicationResult } from '@/lib/jobs/submit-application';
+import { submitPublicMatch, type PublicMatchResult } from '@/lib/matching/public-match';
 import { defaultLocale } from '@/types/locale';
 
 /**
@@ -19,6 +20,19 @@ export async function submitApplication(
 
   const locale = await getLocale();
   if (locale === defaultLocale) return result;
+  const t = await getTranslations({ locale, namespace: 'apply.errors' });
+  return { ...result, message: t(result.code) };
+}
+
+/**
+ * The Job Matching tool on /tools/job-matching: the same flow as POST /api/match
+ * (lib/matching/public-match.ts). Saves the visitor to the talent pool and returns
+ * the open jobs closest to their CV, with titles in the page's language.
+ */
+export async function matchJobs(formData: FormData): Promise<PublicMatchResult> {
+  const locale = await getLocale();
+  const result = await submitPublicMatch(formData, await headers(), locale);
+  if (result.ok || locale === defaultLocale) return result;
   const t = await getTranslations({ locale, namespace: 'apply.errors' });
   return { ...result, message: t(result.code) };
 }

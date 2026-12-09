@@ -5,11 +5,13 @@ import "server-only";
 // are sent to OpenAI: never anything else from the visitor's CV.
 // Usage: const answer = await generateCvSuggestions({ kind: "duties", query: "Drone pilot", locale: "en" });
 //
-// - Answers are kept in memory per server instance for CACHE_TTL_MS, keyed by kind, language and
-//   the normalised search, so "Drone pilot" and "drone  pilot" cost one call between them.
+// - Answers are shared by every visitor through the database (lib/cv-builder/suggestion-cache.ts)
+//   for CACHE_TTL_MS, keyed by kind, language and the normalised search, so "Drone pilot" and
+//   "drone  pilot" cost one call between them. A copy in memory saves the database read on repeats.
 // - Items are trimmed, de-duplicated and cut to the field limits, so a long or odd answer can
 //   never break the editor.
 import { CV_LIMITS } from "@/lib/cv-builder/model";
+import { deleteExpiredSuggestions, findCachedSuggestion, saveCachedSuggestion } from "@/lib/cv-builder/suggestion-cache";
 import { normaliseTitle } from "@/lib/cv-builder/suggestion-library";
 import type { CvWritingKind } from "@/lib/cv-builder/suggestions";
 import {
@@ -23,7 +25,13 @@ import type { Locale } from "@/types/locale";
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const MODEL = process.env.OPENAI_CV_SUGGEST_MODEL ?? "gpt-4.1-mini";
 const TIMEOUT_MS = 20_000;
-const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Bump when systemPrompt or SHAPE changes: stored answers from the old prompt then count as misses. */
+const PROMPT_VERSION = 1;
+const VERSION = `${MODEL}@v${PROMPT_VERSION}`;
+/** Suggestions are generic to a job title, so they stay good for a long time. */
+const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Share of new answers after which expired rows are cleared, so the table never needs a cron job. */
+const CLEANUP_CHANCE = 0.02;
 const CACHE_MAX_ENTRIES = 500;
 
 /** How many suggestions to ask for, and the longest each may be. */
@@ -123,18 +131,42 @@ async function askOpenAi(request: CvSuggestRequest): Promise<CvAiAnswer> {
   return cvAiAnswerSchema.parse(JSON.parse(content));
 }
 
-/** AI suggestions for one search, from the cache when this search was answered recently. */
-export async function generateCvSuggestions(request: CvSuggestRequest): Promise<CvAiAnswer> {
-  const key = cacheKey(request);
+/** The answer stored for this search: in this instance's memory, else in the shared database cache. */
+async function cachedAnswer(key: string): Promise<CvAiAnswer | null> {
   const hit = cache.get(key);
   if (hit && hit.expires > Date.now()) return hit.answer;
+  const stored = await findCachedSuggestion(key, VERSION).catch((error: unknown) => {
+    // A cache that can't be read only costs an OpenAI call; it never fails the search.
+    console.error("CV suggestion cache read failed:", error instanceof Error ? error.message : error);
+    return null;
+  });
+  if (stored) remember(key, stored);
+  return stored;
+}
+
+/** Keeps a new answer in memory and in the database, and now and then clears expired rows. */
+async function storeAnswer(key: string, answer: CvAiAnswer): Promise<void> {
+  remember(key, answer);
+  try {
+    await saveCachedSuggestion(key, VERSION, answer, CACHE_TTL_MS);
+    if (Math.random() < CLEANUP_CHANCE) await deleteExpiredSuggestions();
+  } catch (error) {
+    console.error("CV suggestion cache write failed:", error instanceof Error ? error.message : error);
+  }
+}
+
+/** AI suggestions for one search: a stored answer when anyone asked this before, else one OpenAI call. */
+export async function generateCvSuggestions(request: CvSuggestRequest): Promise<CvAiAnswer> {
+  const key = cacheKey(request);
+  const cached = await cachedAnswer(key);
+  if (cached) return cached;
 
   const raw = await askOpenAi(request);
   const answer = {
     title: raw.title.trim().slice(0, CV_LIMITS.short) || request.query,
     items: cleanCvSuggestions(raw.items, request.kind),
   };
-  // Empty answers are not kept, so a slip by the model is not repeated for a week.
-  if (answer.items.length > 0) remember(key, answer);
+  // Empty answers are not kept, so a slip by the model is not repeated for a month.
+  if (answer.items.length > 0) await storeAnswer(key, answer);
   return answer;
 }

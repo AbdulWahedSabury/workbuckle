@@ -16,7 +16,7 @@ interface Tool {
 }
 
 const TOOLS: Tool[] = [
-  { key: "job_matching", icon: Sparkles },
+  { key: "job_matching", icon: Sparkles, href: "/tools/job-matching" },
   { key: "cv_builder", icon: FileText, href: CV_BUILDER_HREFS.start },
 ];
 

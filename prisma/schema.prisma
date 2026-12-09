@@ -270,6 +270,9 @@ model Job {
   // written in the background after every save. Read and written with raw SQL only.
   embedding        Unsupported("vector(384)")?
   embeddedAt       DateTime?                   @map("embedded_at") @db.Timestamptz(3)
+  // SHA-256 (hex) of the embedding model and the text the vector was made from, set only with a
+  // vector. Indexing skips the OpenAI call when it still matches (lib/matching/indexing.ts).
+  embeddingHash    String?                     @map("embedding_hash") @db.Char(64)
 
   @@index([cityId])
   @@index([jobTypeId])
@@ -394,6 +397,24 @@ model CvExtraction {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("cv_extractions")
+}
+
+/// A CV Builder "Suggest with AI" answer, shared by every visitor who searches the same thing, so
+/// a common search ("Waiter" duties in English) costs one OpenAI call between them
+/// (lib/cv-builder/suggestion-cache.ts). Only the search text is stored, never anything from a CV.
+model CvSuggestion {
+  // kind|locale|normalised search, e.g. "duties|en|waiter".
+  key       String   @id @db.VarChar(200)
+  // Model and prompt version that produced it; a mismatch is a cache miss.
+  version   String   @db.VarChar(120)
+  title     String   @db.VarChar(200)
+  items     Json
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("cv_suggestions")
 }
 
 /// One candidate applying for one job. The admin "Candidates" pages list these.

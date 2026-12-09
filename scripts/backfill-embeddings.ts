@@ -50,8 +50,10 @@ async function main() {
   ]);
   console.log(`Indexing ${jobs.length} jobs and ${people.length} CVs on ${host}${force ? ' (all, --force)' : ''}.`);
 
-  const failedJobs = await runAll('job', jobs.map((j) => j.id), indexJob);
-  const failedPeople = await runAll('CV', people.map((p) => p.id), indexCandidate);
+  // --force re-embeds every job, even one whose text and model are unchanged.
+  const failedJobs = await runAll('job', jobs.map((j) => j.id), (id) => indexJob(id, { fresh: force }));
+  // --force re-embeds every CV, skipping the reuse of an earlier vector for the same file.
+  const failedPeople = await runAll('CV', people.map((p) => p.id), (id) => indexCandidate(id, { fresh: force }));
 
   console.log(`Done. ${failedJobs + failedPeople} failed.`);
   if (failedJobs + failedPeople > 0) process.exitCode = 1;

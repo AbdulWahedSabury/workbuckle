@@ -6,7 +6,7 @@ import { SITE_URL } from '@/constants/site';
 // Rebuilt at most hourly, so newly published jobs reach search engines without a deploy.
 export const revalidate = 3600;
 
-const STATIC_PATHS = ['', '/about', '/jobs', '/talent-pool', '/tools', '/tools/cv-builder', '/contact', '/privacy', '/terms'];
+const STATIC_PATHS = ['', '/about', '/jobs', '/talent-pool', '/tools', '/tools/cv-builder', '/tools/job-matching', '/contact', '/privacy', '/terms'];
 
 /** English keeps unprefixed URLs (/about); Greek lives under /el (/el/about). */
 function localizedUrl(locale: Locale, path: string): string {
