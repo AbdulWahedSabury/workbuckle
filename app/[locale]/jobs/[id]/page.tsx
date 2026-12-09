@@ -57,6 +57,13 @@ const DESCRIPTION_PROSE = [
   "prose-blockquote:px-5 prose-blockquote:py-3 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-ink",
 ].join(" ");
 
+// No job is prerendered at build time; each one is rendered on its first
+// visit and cached (see revalidate in app/[locale]/layout.tsx). Admin changes
+// refresh them through revalidatePublicJobPages() (lib/public-cache.ts).
+export function generateStaticParams(): { id: string }[] {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[id]">): Promise<Metadata> {
   const { id } = await params;
   const [job, t] = await Promise.all([

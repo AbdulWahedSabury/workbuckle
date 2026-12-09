@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { CACHE_TAGS, revalidatePublicJobPages } from '@/lib/public-cache';
 import { requireApplicationManager } from '@/lib/admin/application-access';
 import { notifyAgencyOfClientAction } from '@/lib/admin/client-activity';
 import type { DeleteResult } from '@/lib/admin/action-state';
@@ -31,6 +32,11 @@ export async function hireCandidate(applicationId: string): Promise<HireResult> 
   revalidatePath('/admin/candidates', 'layout');
   revalidatePath('/admin/jobs');
   revalidatePath('/admin');
+  // Filling the last position closes the job, which leaves the public filters.
+  if (outcome.jobClosed) {
+    updateTag(CACHE_TAGS.jobCatalog);
+    revalidatePublicJobPages();
+  }
 
   const capacity = outcome.jobClosed
     ? 'All positions are filled; the job is now closed.'

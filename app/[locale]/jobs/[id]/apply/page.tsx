@@ -8,6 +8,13 @@ import JobApplyHero from "@/components/jobs/apply/JobApplyHero";
 import ApplicationForm from "@/components/jobs/apply/ApplicationForm";
 import { getPublishedJob } from "@/lib/jobs/public-jobs";
 
+// No job is prerendered at build time; each one is rendered on its first
+// visit and cached (see revalidate in app/[locale]/layout.tsx). Admin changes
+// refresh them through revalidatePublicJobPages() (lib/public-cache.ts).
+export function generateStaticParams(): { id: string }[] {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/jobs/[id]/apply">): Promise<Metadata> {

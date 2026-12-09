@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { CACHE_TAGS, revalidatePublicJobPages } from '@/lib/public-cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
@@ -32,6 +33,9 @@ function revalidateJobs() {
   revalidatePath(LIST_PATH);
   revalidatePath('/admin');
   revalidatePath('/admin/campaigns');
+  // Publishing, closing or recategorising a job changes the public filters' counts.
+  updateTag(CACHE_TAGS.jobCatalog);
+  revalidatePublicJobPages();
 }
 
 function parse(formData: FormData) {

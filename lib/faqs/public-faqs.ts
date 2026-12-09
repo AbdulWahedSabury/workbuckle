@@ -1,12 +1,14 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS, PUBLIC_CACHE_SECONDS } from '@/lib/public-cache';
 import type { AccordionItem } from '@/components/ui/Accordion';
 
 /**
  * Visible FAQs in display order (sortOrder, then creation time), shaped for the
  * Accordion. Question and answer are in `locale` when translated, else English.
  */
-export async function listPublicFaqs(locale: string): Promise<AccordionItem[]> {
+async function queryPublicFaqs(locale: string): Promise<AccordionItem[]> {
   const faqs = await prisma.faq.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
@@ -23,3 +25,10 @@ export async function listPublicFaqs(locale: string): Promise<AccordionItem[]> {
     answer: text?.answer.trim() ? text.answer : answer,
   }));
 }
+
+/** Cached across requests per locale (see lib/public-cache.ts). */
+export const listPublicFaqs: (locale: string) => Promise<AccordionItem[]> = unstable_cache(
+  queryPublicFaqs,
+  ['public-faqs'],
+  { tags: [CACHE_TAGS.faqs], revalidate: PUBLIC_CACHE_SECONDS }
+);

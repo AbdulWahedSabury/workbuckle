@@ -1,9 +1,11 @@
 import 'server-only';
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { fetchPage, type Paginated } from '@/lib/admin/list-params';
 import { JOBS_PAGE_SIZE, type JobsListParams } from '@/lib/jobs/jobs-params';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS, PUBLIC_CACHE_SECONDS } from '@/lib/public-cache';
 import { sanitizeRichText } from '@/lib/rich-text';
 import { isUuid } from '@/lib/utils';
 import type { JobStatus } from '@/schemas/AdminSchemas';
@@ -175,7 +177,7 @@ export async function listPublicCities(
 }
 
 /** Job types with at least one published job, named in `locale` and sorted A–Z, for the type filter. */
-export async function listPublicJobTypes(locale: string): Promise<JobTypeOption[]> {
+async function queryPublicJobTypes(locale: string): Promise<JobTypeOption[]> {
   const jobTypes = await prisma.jobType.findMany({
     where: { jobs: { some: { status: PUBLIC_STATUS } } },
     select: {
@@ -194,7 +196,7 @@ export async function listPublicJobTypes(locale: string): Promise<JobTypeOption[
  * for the home page's category grid and the /jobs category filter. Names are
  * in `locale`; counts are all published jobs in the category.
  */
-export async function listPublicCategories(locale: string): Promise<CategoryOption[]> {
+async function queryPublicCategories(locale: string): Promise<CategoryOption[]> {
   const published = { status: PUBLIC_STATUS } satisfies Prisma.JobWhereInput;
   const categories = await prisma.jobCategory.findMany({
     where: { isActive: true, jobs: { some: published } },
@@ -259,3 +261,19 @@ export const getPublishedJob = cache(async (id: string, locale: string): Promise
     categoryImage: row.jobCategory.imageUrl,
   };
 });
+
+const catalogCache = { tags: [CACHE_TAGS.jobCatalog], revalidate: PUBLIC_CACHE_SECONDS };
+
+/** Job types for the filter, cached across requests per locale (see lib/public-cache.ts). */
+export const listPublicJobTypes: (locale: string) => Promise<JobTypeOption[]> = unstable_cache(
+  queryPublicJobTypes,
+  ['public-job-types'],
+  catalogCache
+);
+
+/** Categories for the home grid and the filter, cached across requests per locale (see lib/public-cache.ts). */
+export const listPublicCategories: (locale: string) => Promise<CategoryOption[]> = unstable_cache(
+  queryPublicCategories,
+  ['public-categories'],
+  catalogCache
+);

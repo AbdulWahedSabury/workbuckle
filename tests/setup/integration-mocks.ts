@@ -87,7 +87,13 @@ vi.mock('@/lib/admin/auth', () => ({
   viewerCanEdit: vi.fn(async () => testAuth.canEdit),
 }));
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock('next/cache', () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  updateTag: vi.fn(),
+  // No cross-request cache in tests: call straight through to the query.
+  unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
+}));
 
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {

@@ -10,6 +10,7 @@ import { deleteUnlessUsedByJobs } from '@/lib/admin/delete-guard';
 import { formValues, isNotFound, validationError } from '@/lib/admin/form';
 import { isUuid } from '@/lib/utils';
 import { clientSchema } from '@/schemas/AdminSchemas';
+import { revalidatePublicJobPages } from '@/lib/public-cache';
 
 const LIST_PATH = '/admin/clients';
 function parse(formData: FormData) {
@@ -21,6 +22,8 @@ function refresh() {
   revalidatePath('/admin/jobs');
   revalidatePath('/admin');
   revalidatePath('/jobs');
+  // Job pages show the client's name.
+  revalidatePublicJobPages();
 }
 export async function createClient(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();

@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { CACHE_TAGS, revalidatePublicJobPages } from '@/lib/public-cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
@@ -77,6 +78,9 @@ export async function createCategory(
   }
 
   revalidatePath(LIST_PATH);
+
+  updateTag(CACHE_TAGS.jobCatalog);
+  revalidatePublicJobPages();
   await setFlash(`Category "${defaultName(result.data)}" created.`);
   redirect(LIST_PATH);
 }
@@ -132,6 +136,9 @@ export async function updateCategory(
   await removeImage(previous?.imagePath);
 
   revalidatePath(LIST_PATH);
+
+  updateTag(CACHE_TAGS.jobCatalog);
+  revalidatePublicJobPages();
   await setFlash(`Category "${defaultName(result.data)}" updated.`);
   redirect(LIST_PATH);
 }
@@ -148,6 +155,8 @@ export async function deleteCategory(id: string): Promise<DeleteResult> {
   if (!result.error) {
     await removeImage(imagePath);
     revalidatePath(LIST_PATH);
+    updateTag(CACHE_TAGS.jobCatalog);
+    revalidatePublicJobPages();
   }
   return result;
 }
@@ -174,4 +183,6 @@ export async function toggleCategoryActive(id: string): Promise<void> {
     category.isActive ? `"${name}" is now hidden on the site.` : `"${name}" is now visible on the site.`
   );
   revalidatePath(LIST_PATH);
+  updateTag(CACHE_TAGS.jobCatalog);
+  revalidatePublicJobPages();
 }
