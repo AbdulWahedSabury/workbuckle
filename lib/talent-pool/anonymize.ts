@@ -4,7 +4,12 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { findCachedProfile, saveCachedProfile } from "@/lib/talent-pool/extraction-cache";
 import { scrubContactsDeep } from "@/lib/talent-pool/scrub";
-import { talentProfileJsonSchema, talentProfileSchema, type TalentProfile } from "@/schemas/TalentProfileSchema";
+import {
+  talentProfileFromModelSchema,
+  talentProfileJsonSchema,
+  talentProfileSchema,
+  type TalentProfile,
+} from "@/schemas/TalentProfileSchema";
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const MODEL = process.env.OPENAI_TALENT_MODEL ?? "gpt-4.1-mini";
@@ -59,7 +64,8 @@ export async function anonymizeCvText(cvText: string): Promise<TalentProfile> {
   const message = ((await response.json()) as ChatCompletionResponse).choices?.[0]?.message;
   if (!message?.content) throw new Error(`OpenAI returned no profile${message?.refusal ? `: ${message.refusal}` : "."}`);
 
-  return talentProfileSchema.parse(scrubContactsDeep(JSON.parse(message.content)));
+  const fitted = talentProfileFromModelSchema.parse(scrubContactsDeep(JSON.parse(message.content)));
+  return talentProfileSchema.parse(fitted);
 }
 
 /** Waits before the 2nd and 3rd attempt when OpenAI fails (error status, timeout, network). */

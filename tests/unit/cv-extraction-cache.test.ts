@@ -157,6 +157,18 @@ describe('generateTalentProfile cache', () => {
     expect(db.extractions.size).toBe(0);
   });
 
+  it('cuts an answer that goes over the size limits instead of rejecting it', async () => {
+    const job = { title: 'Cook', employer: null, location: null, period: null };
+    const highlights = Array.from({ length: 9 }, (_, i) => `Highlight ${i + 1}`);
+    openAiReplies({ ...PROFILE, headline: 'x'.repeat(200), experience: [{ ...job, highlights }] });
+    addCandidate('a', 'pdf-bytes');
+
+    expect(await generateTalentProfile('a')).toBe('openai');
+    const saved = db.candidates.get('a')?.talentProfile as { headline: string; experience: { highlights: string[] }[] };
+    expect(saved.headline).toHaveLength(160);
+    expect(saved.experience[0].highlights).toEqual(highlights.slice(0, 6));
+  });
+
   it('treats an extraction from another model or prompt version as a miss', async () => {
     openAiReplies(PROFILE);
     addCandidate('a', 'pdf-bytes');
