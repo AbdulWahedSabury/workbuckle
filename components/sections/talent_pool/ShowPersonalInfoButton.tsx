@@ -4,31 +4,34 @@ import { useState, type JSX } from "react";
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import ContactRequestForm from "./ContactRequestForm";
 
 interface ShowPersonalInfoButtonProps {
-  /** The candidate whose contact details will be revealed once this is built. */
+  /** The candidate whose personal details the visitor is asking for. */
   candidateId: string;
 }
 
 /**
- * Placeholder for revealing a candidate's name and contact details.
- * TODO: gate on employer access, then load the details with a Server Action by candidateId.
+ * Personal details are never shown directly: the visitor sends a request to the admins instead.
+ * TODO: payment will go in front of this request.
  */
 export default function ShowPersonalInfoButton({ candidateId }: ShowPersonalInfoButtonProps): JSX.Element {
   const t = useTranslations("pages.talent_pool");
-  const [requested, setRequested] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-2">
-      <Button type="button" variant="pill" size="lg" data-candidate-id={candidateId} onClick={() => setRequested(true)}>
+    <div className="flex flex-col gap-3">
+      <Button
+        type="button"
+        variant="pill"
+        size="lg"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
         <Lock aria-hidden="true" />
         {t("show_personal_info")}
       </Button>
-      {requested && (
-        <p role="status" className="text-xs text-gray-2">
-          {t("personal_info_soon")}
-        </p>
-      )}
+      {open && <ContactRequestForm candidateId={candidateId} />}
     </div>
   );
 }

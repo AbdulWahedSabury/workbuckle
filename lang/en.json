@@ -629,7 +629,24 @@
       "education": "Education",
       "languages": "Languages",
       "show_personal_info": "Show personal info",
-      "personal_info_soon": "Contact details will be available here soon.",
+      "contact_request": {
+        "intro": "Personal details stay private. Tell us what you need and our team will get back to you.",
+        "title": "Request title",
+        "title_placeholder": "e.g. Interview for a head chef role",
+        "name": "Your name",
+        "email": "Email",
+        "phone": "Phone",
+        "submit": "Send request",
+        "sending": "Sending...",
+        "success": "Request sent. Our team will contact you shortly.",
+        "errors": {
+          "invalid": "Please check the fields and try again.",
+          "captcha": "Please complete the security check.",
+          "rate_limited": "Too many requests from your network. Please try again later.",
+          "not_found": "This profile is no longer available.",
+          "failed": "We could not send your request. Please try again."
+        }
+      },
       "view_profile": "View profile",
       "close_profile": "Close profile",
       "pagination": {
