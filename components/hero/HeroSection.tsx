@@ -27,19 +27,21 @@ type RingCard = {
   pillBg?: string;
   decorative: boolean;
 };
+// Short delays: the headline is the first thing a visitor sees, so it starts
+// as soon as the page hydrates and everything is in place within about 1.3s.
 const stagger: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.15 } },
+  show: { transition: { staggerChildren: 0.05, delayChildren: 0 } },
 };
 
 const wordFlip: Variants = {
   hidden: { y: "110%", rotateX: -85, opacity: 0 },
-  show: { y: 0, rotateX: 0, opacity: 1, transition: { duration: 1.1, ease: EASE } },
+  show: { y: 0, rotateX: 0, opacity: 1, transition: { duration: 0.8, ease: EASE } },
 };
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24, filter: "blur(6px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.9, ease: EASE } },
+  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: EASE } },
 };
 
 
@@ -96,7 +98,7 @@ export default function HeroSection() {
         <motion.div
           initial="hidden"
           animate="show"
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 0.55 } } }}
+          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.25 } } }}
           className="mt-6 flex flex-col items-center gap-8 sm:mt-8"
         >
           <motion.p variants={fadeUp} className="max-w-xl text-base text-white sm:text-lg">
@@ -112,7 +114,7 @@ export default function HeroSection() {
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 1.2, ease: EASE }}
+            transition={{ duration: 0.8, delay: 0.5, ease: EASE }}
             className="mx-auto my-4 flex max-w-4xl flex-col gap-6 rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:p-8 md:flex-row md:items-center md:justify-between md:gap-10"
           >
           <p className="max-w-[14rem] text-left font-semibold text-white/80">{t("statsTitle")}</p>

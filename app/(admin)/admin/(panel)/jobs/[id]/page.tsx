@@ -61,7 +61,7 @@ export default async function JobPage({ params }: PageProps<"/admin/jobs/[id]">)
         }
       />
 
-      <div className="flex max-w-5xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <JobSummary job={job} />
 
         <section className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`}>

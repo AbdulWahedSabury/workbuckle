@@ -73,7 +73,7 @@ export default async function CandidateProfilePage({ params }: PageProps<"/admin
         }
       />
 
-      <div className="grid max-w-5xl gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <ProfileCard application={application} name={name} matchPercent={matchPercent} />
           <section className={`${cardClass} flex flex-col gap-5 p-5 sm:p-6`}>

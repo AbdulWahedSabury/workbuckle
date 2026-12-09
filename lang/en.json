@@ -337,22 +337,22 @@
         "title": "Simple Application Process"
       },
       "relocationBenefits": {
-        "heading": "RELOCATION & BENEFITS PACKAGE",
+        "heading": "Relocation & benefits package",
         "items": {
           "relocation": {
-            "title": "RELOCATION\nASSISTANCE",
+            "title": "Relocation\nassistance",
             "description": "Free transfer from Larnaca or Paphos airport on arrival, for selected positions."
           },
           "accommodation": {
-            "title": "ACCOMMODATION\n& MEALS",
+            "title": "Accommodation\n& meals",
             "description": "Shared or private accommodation and meals included with selected positions."
           },
           "salaries": {
-            "title": "COMPETITIVE\nSALARIES",
+            "title": "Competitive\nsalaries",
             "description": "Monthly base pay plus bonuses where applicable, social security coverage and paid leave."
           },
           "growth": {
-            "title": "PROFESSIONAL\nGROWTH",
+            "title": "Professional\ngrowth",
             "description": "On-the-job training programs and fast-track paths to supervisory roles."
           }
         }
@@ -898,7 +898,7 @@
     },
     "row": {
       "active": "Active",
-      "view_details": "view details"
+      "view_details": "View details"
     }
   },
   "apply": {

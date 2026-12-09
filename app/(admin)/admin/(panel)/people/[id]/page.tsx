@@ -59,7 +59,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
         }
       />
 
-      <div className="flex max-w-5xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <section className={`${cardClass} flex flex-col gap-5 p-5 sm:p-6`}>
           <h2 className={sectionTitle}>Contact</h2>
           <dl className="grid gap-5 sm:grid-cols-2">

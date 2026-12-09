@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export type StatusTone = "success" | "neutral" | "brand" | "danger";
+export type StatusTone = "success" | "neutral" | "brand" | "danger" | "warning";
 
+// Soft tinted pills, so no status shouts louder than another. Built from the
+// theme tokens (globals.css), so they read the same in the admin dark theme.
 const TONES: Record<StatusTone, { badge: string; dot: string }> = {
   success: { badge: "bg-emerald-50 text-emerald-800", dot: "bg-emerald-500" },
-  neutral: { badge: "bg-gray-900 text-gray-100", dot: "bg-gray-2/50" },
-  brand: { badge: "bg-primary text-gray-100", dot: "bg-primary" },
+  neutral: { badge: "bg-gray-3 text-gray-1 ring-1 ring-line ring-inset", dot: "bg-gray-2" },
+  brand: { badge: "bg-primary/10 text-ink", dot: "bg-primary" },
   danger: { badge: "bg-red-50 text-red-700", dot: "bg-red-500" },
+  warning: { badge: "bg-amber-50 text-amber-800", dot: "bg-amber-500" },
 };
 
 /** Pill label with a status dot, matching the site's tag pills. */
