@@ -418,6 +418,15 @@ export const candidateSchema = z.object({
   status: applicationStatusSchema.default('pending'),
 });
 
+/** Editing a talent pool person's own details (the CV is a separate, optional file). */
+export const personSchema = candidateSchema.pick({
+  firstName: true,
+  lastName: true,
+  phone: true,
+  email: true,
+  linkedin: true,
+});
+
 /** Putting a pool candidate forward for a job. Submitting to the employer happens later, with notes. */
 export const ASSIGN_STATUSES = ['pending', 'under_review', 'shortlisted'] as const satisfies readonly ManualApplicationStatus[];
 export const assignToJobSchema = z.object({

@@ -16,7 +16,7 @@ export default async function NewCandidatePage() {
   return (
     <>
       <PageHeader title="New candidate" />
-      <CandidateForm action={createCandidate} jobs={jobs} submitLabel="Add candidate" />
+      <CandidateForm mode="candidate" action={createCandidate} jobs={jobs} submitLabel="Add candidate" />
     </>
   );
 }

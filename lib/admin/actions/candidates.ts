@@ -6,13 +6,13 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
 import { setFlash } from '@/lib/admin/flash-server';
 import type { ActionState, DeleteResult } from '@/lib/admin/action-state';
-import { FIX_FIELDS_MESSAGE, formValues, isUniqueViolation, validationError } from '@/lib/admin/form';
+import { FIX_FIELDS_MESSAGE, formValues, isNotFound, isUniqueViolation, validationError } from '@/lib/admin/form';
 import { InvalidCvFileError, removeCv, uploadCv } from '@/lib/cv-storage';
 import { removeCvsIfUnused } from '@/lib/admin/cv-files';
 import { removeUnusedCachedProfiles } from '@/lib/talent-pool/extraction-cache';
 import { markSubmitted, reachesEmployer } from '@/lib/admin/submission';
-import { givePositionOfJob } from '@/lib/admin/positions';
-import { assignToJobSchema, candidateManualStatusSchema, candidateSchema, cvFileSchema } from '@/schemas/AdminSchemas';
+import { givePositionOfJob, readPositionIds, setPositionsOf } from '@/lib/admin/positions';
+import { assignToJobSchema, candidateManualStatusSchema, candidateSchema, cvFileSchema, personSchema } from '@/schemas/AdminSchemas';
 import { sendCandidateProfileEmail } from '@/lib/admin/candidate-profile-email';
 import { isUuid } from '@/lib/utils';
 import { remainingPositions } from '@/lib/jobs/capacity';
@@ -73,7 +73,7 @@ async function addBlockers(data: CandidateInput): Promise<ActionState['errors']>
 }
 
 /** Person (found by email, details and CV updated), plus the application when a job was chosen. */
-async function saveCandidate(data: CandidateInput, cv: Cv, actorId: string) {
+async function saveCandidate(data: CandidateInput, cv: Cv, positionIds: string[], actorId: string) {
   const { firstName, lastName, phone, email, linkedin, coverLetter, screeningNotes, jobId, status } = data;
   const person$ = { firstName, lastName, phone, linkedin, cvUrl: cv.url, cvPath: cv.path };
   return prisma.$transaction(async (tx) => {
@@ -83,6 +83,13 @@ async function saveCandidate(data: CandidateInput, cv: Cv, actorId: string) {
       update: person$,
       select: { id: true },
     });
+    // Positions chosen on the New talent form (the candidate form has none).
+    if (positionIds.length) {
+      await tx.candidatePosition.createMany({
+        data: positionIds.map((positionId) => ({ candidateId: person.id, positionId })),
+        skipDuplicates: true,
+      });
+    }
     if (!jobId) return { personId: person.id, applicationId: null };
     const app = await tx.jobApplication.create({
       data: { candidateId: person.id, jobId, status, coverLetter, screeningNotes, cvUrl: cv.url, cvPath: cv.path },
@@ -118,15 +125,16 @@ export async function createCandidate(_prev: ActionState, formData: FormData): P
     return state;
   }
 
-  const errors = await addBlockers(result.data);
+  const [errors, positions] = await Promise.all([addBlockers(result.data), readPositionIds(formData)]);
   if (errors) return { message: FIX_FIELDS_MESSAGE, errors, values };
+  if ('error' in positions) return { message: FIX_FIELDS_MESSAGE, errors: { positionId: [positions.error] }, values };
 
   const upload = await uploadOrError(cv.data, values);
   if (!('path' in upload)) return upload;
 
   let saved: Awaited<ReturnType<typeof saveCandidate>>;
   try {
-    saved = await saveCandidate(result.data, upload, user.id);
+    saved = await saveCandidate(result.data, upload, positions.ids, user.id);
   } catch (error) {
     // Don't leave an orphaned file behind when the row didn't save.
     await removeCv(upload.path);
@@ -154,6 +162,62 @@ export async function createCandidate(_prev: ActionState, formData: FormData): P
   }
   await setFlash(`Candidate ${name} added.`);
   redirect(LIST_PATH);
+}
+
+type PersonInput = z.infer<typeof personSchema>;
+const PERSON_GONE = 'This candidate no longer exists.';
+
+/** The edit form's details, plus the new CV when one was chosen (an empty file input means keep the current one). */
+function parsePersonForm(formData: FormData): { data: PersonInput; cv: File | null; values: Record<string, string> } | ActionState {
+  const values = formValues(formData);
+  const result = personSchema.safeParse(values);
+  const file = formData.get('cv');
+  const cv = file instanceof File && file.size > 0 ? cvFileSchema.safeParse(file) : null;
+  if (result.success && (!cv || cv.success)) return { data: result.data, cv: cv?.data ?? null, values };
+  const state = result.success ? { message: FIX_FIELDS_MESSAGE, values } : validationError(result.error, values);
+  if (cv && !cv.success) state.errors = { ...state.errors, cv: [cv.error.issues[0].message] };
+  return state;
+}
+
+/** Admin edits a talent pool person's details and, optionally, replaces their CV. */
+export async function updatePerson(candidateId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = parsePersonForm(formData);
+  if (!('data' in parsed)) return parsed;
+  const { data, values } = parsed;
+  const positions = await readPositionIds(formData);
+  if ('error' in positions) return { message: FIX_FIELDS_MESSAGE, errors: { positionId: [positions.error] }, values };
+
+  const current = isUuid(candidateId)
+    ? await prisma.candidate.findUnique({ where: { id: candidateId }, select: { cvPath: true } })
+    : null;
+  if (!current) return { message: PERSON_GONE, values };
+
+  const upload = parsed.cv ? await uploadOrError(parsed.cv, values) : null;
+  if (upload && !('path' in upload)) return upload;
+
+  try {
+    const cv$ = upload ? { cvUrl: upload.url, cvPath: upload.path } : {};
+    await prisma.$transaction(async (tx) => {
+      await tx.candidate.update({ where: { id: candidateId }, data: { ...data, ...cv$ } });
+      await setPositionsOf(tx, candidateId, positions.ids);
+    });
+  } catch (error) {
+    // Don't leave an orphaned file behind when the row didn't save.
+    if (upload) await removeCv(upload.path);
+    if (isUniqueViolation(error)) return { errors: { email: ['Another candidate already uses this email.'] }, values };
+    if (isNotFound(error)) return { message: PERSON_GONE, values };
+    throw error;
+  }
+
+  if (upload) {
+    // The old file may still back an application's CV; it goes only once unused.
+    await removeCvsIfUnused([current.cvPath]);
+    scheduleCandidateIndexing(candidateId);
+  }
+  revalidateCandidateViews();
+  await setFlash(`${data.firstName} ${data.lastName} updated.`);
+  redirect(`${PEOPLE_PATH}/${candidateId}`);
 }
 
 type AssignStatus = z.infer<typeof assignToJobSchema>['status'];

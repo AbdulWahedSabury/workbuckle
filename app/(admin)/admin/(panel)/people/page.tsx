@@ -50,8 +50,8 @@ export default async function PeoplePage({ searchParams }: PageProps<"/admin/peo
         description="People free to put forward: not hired, and no job in progress. Anyone pending, in review, submitted or interviewing for a job is under Candidates."
         actions={
           <AdminOnly>
-            <Link href="/admin/candidates/new" className={primaryLinkClass}>
-              <Plus aria-hidden="true" /> New candidate
+            <Link href="/admin/people/new" className={primaryLinkClass}>
+              <Plus aria-hidden="true" /> New talent
             </Link>
           </AdminOnly>
         }

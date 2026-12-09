@@ -1,10 +1,10 @@
 // Positions (Waiter, Bartender, ...): the admin catalog, the job form, how people
-// get them, editing them on a profile, and filtering the talent pool by them.
+// get them, setting them on the talent forms, and filtering the talent pool by them.
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/lib/prisma';
-import { createPosition, deletePosition, setPersonPositions, updatePosition } from '@/lib/admin/actions/positions';
+import { createPosition, deletePosition, updatePosition } from '@/lib/admin/actions/positions';
 import { createJob as createJobAction, updateJob } from '@/lib/admin/actions/jobs';
-import { assignToJob, createCandidate as createCandidateAction } from '@/lib/admin/actions/candidates';
+import { assignToJob, createCandidate as createCandidateAction, updatePerson } from '@/lib/admin/actions/candidates';
 import { updateApplicationStatus } from '@/lib/admin/actions/applications';
 import { getPeopleCounts, listPeople } from '@/lib/admin/queries';
 import { DEFAULT_PAGE_SIZE } from '@/lib/admin/list-params';
@@ -36,6 +36,18 @@ function form(values: Record<string, string>) {
   const data = new FormData();
   for (const [key, value] of Object.entries(values)) data.set(key, value);
   return data;
+}
+
+/** The edit talent form for `person`, choosing `positionIds` (one entry each, as the multi-select posts them). */
+function editForm(person: { firstName: string; lastName: string; phone: string; email: string }, positionIds: string[]) {
+  const data = form({ firstName: person.firstName, lastName: person.lastName, phone: person.phone, email: person.email, linkedin: '' });
+  for (const id of positionIds) data.append('positionId', id);
+  return data;
+}
+
+/** Sets a person's positions directly, for fixtures. */
+async function givePositions(candidateId: string, positionIds: string[]) {
+  await prisma.candidatePosition.createMany({ data: positionIds.map((positionId) => ({ candidateId, positionId })) });
 }
 
 const positionsOf = async (candidateId: string) =>
@@ -78,7 +90,7 @@ describe('position catalog', () => {
     actAsViewer((await prisma.user.create({ data: { email: 'viewer@positions.test', role: 'VIEWER' } })).id);
     await expect(createPosition({}, form({ name: 'X', slug: '' }))).rejects.toBeInstanceOf(RedirectSignal);
     await expect(deletePosition(f.position.id)).rejects.toBeInstanceOf(RedirectSignal);
-    await expect(setPersonPositions(person.id, [f.position.id])).rejects.toBeInstanceOf(RedirectSignal);
+    await expect(updatePerson(person.id, {}, editForm(person, [f.position.id]))).rejects.toBeInstanceOf(RedirectSignal);
   });
 });
 
@@ -156,21 +168,46 @@ describe('people get the position of their job', () => {
   });
 });
 
-describe('positions on a profile', () => {
-  it('admins set exactly the chosen positions; unknown ids are refused', async () => {
+describe('positions on the talent forms', () => {
+  it('editing a person sets exactly the chosen positions with their details; unknown ids are refused', async () => {
     const [waiter, bartender, chef] = await Promise.all(
       ['Waiter', 'Bartender', 'Chef'].map((name) => prisma.position.create({ data: { name, slug: name.toLowerCase() } }))
     );
     const person = await createCandidate('Profile');
-    expect(await setPersonPositions(person.id, [waiter.id, bartender.id, waiter.id])).toEqual({});
+    const profile = `/admin/people/${person.id}`;
+    expect(await run(() => updatePerson(person.id, {}, editForm({ ...person, firstName: 'Renamed' }, [waiter.id, bartender.id, waiter.id])))).toBe(profile);
     expect(await positionsOf(person.id)).toEqual(['Bartender', 'Waiter']);
-    expect(await setPersonPositions(person.id, [chef.id])).toEqual({});
+    expect((await prisma.candidate.findUniqueOrThrow({ where: { id: person.id } })).firstName).toBe('Renamed');
+    expect(await run(() => updatePerson(person.id, {}, editForm(person, [chef.id])))).toBe(profile);
     expect(await positionsOf(person.id)).toEqual(['Chef']);
-    expect(await setPersonPositions(person.id, [])).toEqual({});
+    expect(await run(() => updatePerson(person.id, {}, editForm(person, [])))).toBe(profile);
     expect(await positionsOf(person.id)).toEqual([]);
 
-    expect((await setPersonPositions(person.id, [crypto.randomUUID()])).error).toMatch(/deleted meanwhile/);
-    expect((await setPersonPositions(person.id, ['not-a-uuid'])).error).toMatch(/valid positions/);
+    const gone = await run(() => updatePerson(person.id, {}, editForm(person, [crypto.randomUUID()])));
+    expect(typeof gone === 'object' && gone.errors?.positionId?.[0]).toMatch(/deleted meanwhile/);
+    const bad = await run(() => updatePerson(person.id, {}, editForm(person, ['not-a-uuid'])));
+    expect(typeof bad === 'object' && bad.errors?.positionId?.[0]).toMatch(/valid positions/);
+    // A refused save changes nothing, details included.
+    expect((await prisma.candidate.findUniqueOrThrow({ where: { id: person.id } })).firstName).toBe('Profile');
+  });
+
+  it('editing refuses an email another person already uses', async () => {
+    const [person] = await Promise.all([createCandidate('First'), createCandidate('Second')]);
+    const taken = await run(() => updatePerson(person.id, {}, editForm({ ...person, email: 'second@candidate.test' }, [])));
+    expect(typeof taken === 'object' && taken.errors?.email?.[0]).toMatch(/already uses this email/);
+  });
+
+  it('new talent (no job) is added with the chosen positions', async () => {
+    const [waiter, bartender] = await Promise.all(
+      ['Waiter', 'Bartender'].map((name) => prisma.position.create({ data: { name, slug: name.toLowerCase() } }))
+    );
+    const data = applyForm('talent@positions.test', 'Talent');
+    data.append('positionId', waiter.id);
+    data.append('positionId', bartender.id);
+    const url = await run(() => createCandidateAction({}, data));
+    const person = await prisma.candidate.findUniqueOrThrow({ where: { email: 'talent@positions.test' } });
+    expect(url).toBe(`/admin/people/${person.id}`);
+    expect(await positionsOf(person.id)).toEqual(['Bartender', 'Waiter']);
   });
 });
 
@@ -180,15 +217,15 @@ describe('talent pool filtered by position', () => {
       ['Waiter', 'Bartender'].map((name) => prisma.position.create({ data: { name, slug: name.toLowerCase() } }))
     );
     const [w1, w2, b1, idle] = await Promise.all(['Wa', 'Wb', 'Ba', 'Idle'].map((n) => createCandidate(n)));
-    await setPersonPositions(w1.id, [waiter.id]);
-    await setPersonPositions(w2.id, [waiter.id, bartender.id]);
-    await setPersonPositions(b1.id, [bartender.id]);
-    await setPersonPositions(idle.id, [waiter.id]);
+    await givePositions(w1.id, [waiter.id]);
+    await givePositions(w2.id, [waiter.id, bartender.id]);
+    await givePositions(b1.id, [bartender.id]);
+    await givePositions(idle.id, [waiter.id]);
     await prisma.candidate.update({ where: { id: idle.id }, data: { status: 'inactive' } });
     // A waiter with a job in progress is not in the pool at all.
     const f = await createJobFixtures();
     const busy = await createCandidate('Busy');
-    await setPersonPositions(busy.id, [waiter.id]);
+    await givePositions(busy.id, [waiter.id]);
     const busyApp = await createApplication(busy.id, (await createJob(f, 1)).id);
     expect(await updateApplicationStatus(busyApp.id, 'under_review')).toEqual({});
 

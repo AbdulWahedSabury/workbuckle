@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Mail, Phone } from "lucide-react";
+import { ArrowLeft, ExternalLink, Mail, Pencil, Phone } from "lucide-react";
 import AdminOnly from "@/components/admin/AdminOnly";
 import AssignToJobForm from "@/components/admin/AssignToJobForm";
 import CandidateAvailabilitySelect from "@/components/admin/CandidateAvailabilitySelect";
 import PageHeader from "@/components/admin/PageHeader";
-import PersonPositionsForm from "@/components/admin/PersonPositionsForm";
 import StatusBadge from "@/components/admin/StatusBadge";
 import { APPLICATION_STATUS_BADGE, CANDIDATE_STATUS_BADGE, badgeFor } from "@/components/admin/status-labels";
 import { cardClass, primaryButtonClass, secondaryLinkClass } from "@/components/admin/styles";
 import { formatDate } from "@/components/admin/tables/format";
 import { assignToJob } from "@/lib/admin/actions/candidates";
 import { viewerCanEdit } from "@/lib/admin/auth";
-import { getPerson, getPositionOptions, type PersonDetail } from "@/lib/admin/queries";
+import { getPerson, type PersonDetail } from "@/lib/admin/queries";
 import { getMatchedJobOptions } from "@/lib/matching/queries";
 
 export const metadata: Metadata = { title: "Candidate" };
@@ -31,7 +30,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 export default async function PersonPage({ params }: PageProps<"/admin/people/[id]">) {
   const { id } = await params;
-  const [person, positionOptions] = await Promise.all([getPerson(id), getPositionOptions()]);
+  const person = await getPerson(id);
   if (!person) notFound();
   const name = `${person.firstName} ${person.lastName}`;
   const availability = badgeFor(CANDIDATE_STATUS_BADGE, person.status);
@@ -46,6 +45,11 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
             <Link href="/admin/people" className={secondaryLinkClass}>
               <ArrowLeft aria-hidden="true" /> Talent pool
             </Link>
+            <AdminOnly>
+              <Link href={`/admin/people/${person.id}/edit`} className={secondaryLinkClass}>
+                <Pencil aria-hidden="true" /> Edit
+              </Link>
+            </AdminOnly>
             {person.cvUrl && (
               <a href={`/admin/people/${person.id}/cv`} target="_blank" rel="noopener noreferrer" className={primaryButtonClass}>
                 <ExternalLink aria-hidden="true" /> Open CV
@@ -89,13 +93,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
           </dl>
 
           <h2 className={`border-t border-line pt-5 ${sectionTitle}`}>Positions</h2>
-          <AdminOnly fallback={<PositionList positions={person.positions} />}>
-            <PersonPositionsForm
-              candidateId={person.id}
-              options={positionOptions}
-              selected={person.positions.map(({ position }) => position.id)}
-            />
-          </AdminOnly>
+          <PositionList positions={person.positions} />
 
           <h2 className={`border-t border-line pt-5 ${sectionTitle}`}>Applications</h2>
           <Applications applications={person.applications} />
@@ -112,7 +110,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   );
 }
 
-/** Read-only for viewers. */
+/** Read-only: admins change positions with Edit. */
 function PositionList({ positions }: { positions: PersonDetail["positions"] }) {
   if (!positions.length) return <p className="text-sm text-gray-2/60">No positions yet.</p>;
   return (
