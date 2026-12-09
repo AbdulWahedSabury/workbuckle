@@ -60,7 +60,8 @@ async function emailTeam(request: TalentContactRequest, lines: string[]): Promis
  * candidate, plus an email to the team. True when at least one of the two got through.
  */
 export async function notifyTalentContactRequest(request: TalentContactRequest): Promise<boolean> {
-  const adminLink = `/admin/candidates/${request.candidateId}`;
+  // The person's page; /admin/candidates/[id] takes an application id, not a person id.
+  const adminLink = `/admin/people/${request.candidateId}`;
   const lines = requestLines(request, adminLink);
   const [notification, emailed] = await Promise.all([
     createAdminNotification({
