@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminNotification } from '@/lib/admin/actions/notifications';
 import { prisma } from '@/lib/prisma';
+import { listedTalentWhere } from '@/lib/talent-pool/public-talent';
 import type { TalentContactRequest } from '@/schemas/TalentContactRequestSchema';
 import mailer from '@/utils/mailer';
 
@@ -18,7 +19,7 @@ const oneLine = (value: string): string => value.replace(/[\r\n\t]+/g, ' ').trim
 
 /** True when the candidate is still listed in the public talent pool. */
 export async function isListedTalent(candidateId: string): Promise<boolean> {
-  const count = await prisma.candidate.count({ where: { id: candidateId, status: 'open' } });
+  const count = await prisma.candidate.count({ where: { ...listedTalentWhere, id: candidateId } });
   return count > 0;
 }
 

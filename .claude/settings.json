@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx eslint *)",
+      "Bash(psql -h 127.0.0.1 -lqt)",
+      "Bash(DATABASE_URL=postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local DIRECT_URL=postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local npx prisma migrate status)",
+      "Bash(psql \"postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local\" -c \"select id, status, cv_url is not null as has_cv, cv_path, length\\(cv_text\\) as cv_text_len, embedded_at, talent_profile is not null as has_profile, talent_profile_at from candidates;\")",
+      "Bash(DATABASE_URL=postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local DIRECT_URL=postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local npm run talent:backfill)",
+      "Bash(psql \"postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local\" -Atc \"select jsonb_pretty\\(talent_profile\\) from candidates;\")",
+      "Bash(DATABASE_URL=postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local DIRECT_URL=postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local npm run talent:backfill -- --force)",
+      "Bash(psql \"postgresql://abdulwahedsabury@127.0.0.1:5432/workbuckle_local\" -Atc \"select talent_profile->'education' from candidates;\")",
+      "Bash(npx vitest *)",
+      "Bash(npx tsx *)",
+      "Bash(sed -i '' 's|// The model \\(onnxruntime\\) and the PDF reader \\(pdf.js with a native canvas\\) are|// The embedding client and the PDF reader \\(pdf.js with a native canvas\\) are|' lib/matching/indexing.ts)",
+      "Bash(sed -i '' 's|\\(see MAX_CHUNKS\\)|\\(see MAX_EMBED_WORDS\\)|' lib/matching/cv-text.ts)",
+      "Bash(sed -i '' 's|// CV matching \\(lib/matching\\): all-MiniLM-L6-v2 vector of the job.s English text,|// CV matching \\(lib/matching\\): OpenAI text-embedding-3-small vector \\(384 dimensions\\) of the job'\"'\"'s English text,|' prisma/schema.prisma)",
+      "Bash(sed -i '' 's|\\(the model is CPU-bound, so one at a time\\)|\\(one at a time, to stay under OpenAI rate limits\\)|' scripts/backfill-embeddings.ts)",
+      "Bash(sed -i '' 's|// jobs their CV is closest to. The model and PDF reader load only when a CV|// jobs their CV is closest to. The embedding client and PDF reader load only when a CV|' lib/matching/public-match.ts)",
+      "Bash(pnpm remove *)",
+      "Bash(npx prisma *)",
+      "Bash(grep -vE \"^\\\\s*$\")",
+      "Bash(DATABASE_URL=__TRACKED_VAR__ DIRECT_URL=__TRACKED_VAR__ npx prisma migrate status)"
+    ]
+  }
+}

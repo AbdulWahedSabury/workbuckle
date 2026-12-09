@@ -1,8 +1,10 @@
 import "server-only";
 import { embedText } from "@/lib/matching/embed";
 import { matchPercent, toVectorLiteral } from "@/lib/matching/vector";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
+import { BUSY_APPLICATION_STATUSES } from "./in-pool";
 import {
   TALENT_PAGE_SIZE,
   pageBounds,
@@ -56,18 +58,28 @@ async function queryVector(query: string, requestHeaders: Headers): Promise<numb
   }
 }
 
+/** The public talent pool rule (see `listedTalentWhere`) as SQL, for indexed candidates only. */
+function listedTalentSql(): Prisma.Sql {
+  return Prisma.sql`status = 'open' AND talent_profile IS NOT NULL AND embedding IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM "job_applications" a
+      WHERE a.candidate_id = "candidates".id AND a.status = ANY(${BUSY_APPLICATION_STATUSES}::text[])
+    )`;
+}
+
 /** One page of open, anonymised, indexed candidates, closest to `vector` first. */
 async function rankTalent(vector: number[], page: number): Promise<PublicTalentPage> {
   const literal = toVectorLiteral(vector);
+  const listed = listedTalentSql();
   const [{ total }] = await prisma.$queryRaw<{ total: number }[]>`
     SELECT count(*)::int AS total FROM "candidates"
-    WHERE status = 'open' AND talent_profile IS NOT NULL AND embedding IS NOT NULL`;
+    WHERE ${listed}`;
   const { current, totalPages } = pageBounds(page, total);
 
   const ranked = await prisma.$queryRaw<{ id: string; similarity: number }[]>`
     SELECT id, (1 - (embedding <=> ${literal}::vector))::float8 AS similarity
     FROM "candidates"
-    WHERE status = 'open' AND talent_profile IS NOT NULL AND embedding IS NOT NULL
+    WHERE ${listed}
     ORDER BY embedding <=> ${literal}::vector
     LIMIT ${TALENT_PAGE_SIZE} OFFSET ${(current - 1) * TALENT_PAGE_SIZE}`;
 

@@ -6,9 +6,9 @@ import { fetchPage, paginate, type ListParams, type Paginated, type SortDir } fr
 import type { Faq, Prisma } from '@/lib/generated/prisma/client';
 import { SITE_SETTING_ID } from '@/lib/site-settings';
 import { isUuid } from '@/lib/utils';
+import { IN_POOL } from '@/lib/talent-pool/in-pool';
 import { defaultLocale } from '@/types/locale';
 import {
-  ACTIVE_APPLICATION_STATUSES,
   APPLICATION_STATUSES,
   type ApplicationStatus,
   type CandidateStatus,
@@ -858,16 +858,6 @@ const personListInclude = {
 } satisfies Prisma.CandidateInclude;
 
 export type PersonListRow = Prisma.CandidateGetPayload<{ include: typeof personListInclude }>;
-
-/**
- * The talent pool: people free to put forward. Not hired, and no job in progress:
- * never assigned, or every application ended (rejected). Anyone with a pending,
- * in-review, submitted or interview application is under Candidates instead.
- */
-const IN_POOL = {
-  status: { not: 'hired' },
-  applications: { none: { status: { in: [...ACTIVE_APPLICATION_STATUSES, 'hired'] } } },
-} satisfies Prisma.CandidateWhereInput;
 
 /** The pool's tabs: available (open) people by default, and inactive ones. */
 export const POOL_STATUSES = ['open', 'inactive'] as const satisfies readonly CandidateStatus[];

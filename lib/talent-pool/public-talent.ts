@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { IN_POOL } from "@/lib/talent-pool/in-pool";
 import { talentProfileSchema, type TalentProfile } from "@/schemas/TalentProfileSchema";
 
 export const TALENT_PAGE_SIZE = 12;
@@ -20,7 +21,9 @@ export interface PublicTalentPage {
   totalPages: number;
 }
 
-const where: Prisma.CandidateWhereInput = {
+/** Same people as the admin People page (open, nothing in progress), with an anonymised profile. */
+export const listedTalentWhere: Prisma.CandidateWhereInput = {
+  ...IN_POOL,
   status: "open",
   talentProfile: { not: Prisma.DbNull },
 };
@@ -49,10 +52,10 @@ export function pageBounds(page: number, total: number): { current: number; tota
 
 /** Open candidates with an anonymised profile, newest first. */
 export async function getPublicTalent(page: number): Promise<PublicTalentPage> {
-  const { current, totalPages } = pageBounds(page, await prisma.candidate.count({ where }));
+  const { current, totalPages } = pageBounds(page, await prisma.candidate.count({ where: listedTalentWhere }));
 
   const rows = await prisma.candidate.findMany({
-    where,
+    where: listedTalentWhere,
     orderBy: { talentProfileAt: "desc" },
     skip: (current - 1) * TALENT_PAGE_SIZE,
     take: TALENT_PAGE_SIZE,
