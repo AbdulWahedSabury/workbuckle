@@ -9,6 +9,7 @@ import PositionFilter from "@/components/admin/PositionFilter";
 import { primaryLinkClass } from "@/components/admin/styles";
 import { requireView } from "@/lib/admin/auth";
 import { getPeopleCounts, getPositionOptions, type PeopleFilters } from "@/lib/admin/queries";
+import { scheduleMissingTalentProfiles } from "@/lib/talent-pool/heal-profiles";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Talent pool" };
@@ -35,6 +36,7 @@ function tabHref(status: "open" | "inactive", positionId?: string): string {
 
 export default async function PeoplePage({ searchParams }: PageProps<"/admin/people">) {
   await requireView("people");
+  scheduleMissingTalentProfiles();
   const positions = await getPositionOptions();
   const filters = parseFilters(await searchParams, positions.map((p) => p.value));
   const counts = await getPeopleCounts(filters.positionId);

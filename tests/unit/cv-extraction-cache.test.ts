@@ -117,12 +117,35 @@ describe('generateTalentProfile cache', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('does not cache a failed request', async () => {
+  it('does not cache a failed request, after trying it 3 times', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
     openAiReplies(PROFILE, false);
     addCandidate('a', 'pdf-bytes');
 
-    await expect(generateTalentProfile('a')).rejects.toThrow(/OpenAI returned 500/);
+    const failed = expect(generateTalentProfile('a')).rejects.toThrow(/OpenAI returned 500/);
+    await vi.runAllTimersAsync();
+    await failed;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(db.extractions.size).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it('retries a failed request and stores the profile when a later attempt works', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, text: async () => 'server error' });
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(PROFILE) } }] }),
+    });
+    addCandidate('a', 'pdf-bytes');
+
+    const source = generateTalentProfile('a');
+    await vi.runAllTimersAsync();
+    expect(await source).toBe('openai');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(db.candidates.get('a')?.talentProfile).toEqual(PROFILE);
+    vi.useRealTimers();
   });
 
   it('does not cache an extraction that fails validation', async () => {
@@ -130,6 +153,7 @@ describe('generateTalentProfile cache', () => {
     addCandidate('a', 'pdf-bytes');
 
     await expect(generateTalentProfile('a')).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(1); // an invalid answer is not retried
     expect(db.extractions.size).toBe(0);
   });
 
