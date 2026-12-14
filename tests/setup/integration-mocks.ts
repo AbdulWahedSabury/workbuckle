@@ -168,6 +168,8 @@ vi.mock('@/lib/matching/indexing', () => ({
   scheduleTalentProfile: vi.fn(),
   indexJob: vi.fn(async () => {}),
   indexCandidate: vi.fn(async () => {}),
+  // Loaded by the outbox worker's default handlers (lib/outbox/worker.ts loadHandlers).
+  recordEmbeddingFailure: vi.fn(async () => {}),
 }));
 
 vi.mock('@/lib/admin/actions/notifications', () => ({

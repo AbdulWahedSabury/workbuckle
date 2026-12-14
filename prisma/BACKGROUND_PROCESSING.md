@@ -10,6 +10,8 @@ Events have an identifier, type, aggregate identifier, JSON payload, status, att
 
 `pnpm run outbox:worker -- --yes --batch-size=10` starts the standalone worker. It claims bounded batches with `FOR UPDATE SKIP LOCKED`, renews a processing lease while a handler is active, and reclaims expired leases after restart. Run it under a process supervisor or as a scheduled worker task. `--once` drains one batch and exits. AI parsing, CV extraction, profile generation, embeddings, matching, and queued notification emails are not executed in Next.js request handlers.
 
+On Vercel, which has no long-running process, `vercel.json` schedules `GET /api/cron/outbox` every minute instead. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; without a matching `CRON_SECRET` environment variable the route answers 404 and processes nothing, so set it in the project's Production environment before deploying. Each run drains the outbox and the AI matching queue in batches of 3 for up to 40 seconds (`maxDuration` 60). Work cut off by the timeout keeps its lease and is reclaimed by a later run. Running the standalone worker alongside the cron is safe (`SKIP LOCKED`).
+
 Failures are retried with exponential backoff capped at one day. Eight failed attempts move an event to `DEAD`; public matching requests are marked failed as well. A handler receipt is unique by event and consumer. Handlers use stable writes/upserts or existing content hashes so a crash after a side effect but before recording the receipt can safely run the handler again. SMTP cannot offer true exactly-once delivery; stable `Message-ID` values reduce duplicate risk, and profile email sends check the stored sent timestamp before retrying.
 
 ## Event handlers
