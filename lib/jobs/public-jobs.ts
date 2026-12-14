@@ -2,7 +2,9 @@ import 'server-only';
 import { cache } from 'react';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { fetchPage, type Paginated } from '@/lib/admin/list-params';
-import { JOBS_PAGE_SIZE, type JobsListParams } from '@/lib/jobs/jobs-params';
+import { JOBS_PAGE_SIZE, payCurrency, type JobsListParams } from '@/lib/jobs/jobs-params';
+import { salaryDisplay, toPublicSalary } from '@/lib/jobs/salary';
+import { salaryLabels } from '@/lib/jobs/salary-labels';
 import { prisma } from '@/lib/prisma';
 import { sanitizeRichText } from '@/lib/rich-text';
 import { isUuid } from '@/lib/utils';
@@ -25,6 +27,10 @@ function summarySelect(locale: string) {
     id: true,
     title: true,
     salary: true,
+    salaryMin: true,
+    salaryMax: true,
+    salaryCurrency: true,
+    salaryPeriod: true,
     experience: true,
     client: { select: { name: true } },
     city: { select: { name: true, state: true } },
@@ -67,10 +73,13 @@ function categoryName(translations: { locale: string; name: string }[], locale: 
 
 function toSummary(row: SummaryRow, locale: string): PublicJobSummary {
   const text = row.translations[0];
+  const salaryRange = toPublicSalary(row);
   return {
     id: row.id,
     title: translated(text?.title, row.title),
-    salary: translated(text?.salary, row.salary),
+    // Translated text, else the English text, else the structured salary in this locale.
+    salary: salaryDisplay(translated(text?.salary, row.salary), salaryRange, locale, salaryLabels(locale)),
+    salaryRange,
     experience: translated(text?.experience, row.experience),
     client: row.client.name,
     city: row.city.name,
@@ -87,24 +96,39 @@ const publicOrderBy = [
   { id: 'asc' },
 ] satisfies Prisma.JobOrderByWithRelationInput[];
 
+type PayFilter = Pick<JobsListParams, 'period' | 'minPay' | 'currency'>;
+
+/**
+ * Structured-salary filters. Jobs still relying on their salary text don't match
+ * while one is set. "Pays at least X" compares the job's maximum, or its minimum
+ * when it has no maximum: since min <= max (jobs_salary_range_check), that is
+ * exactly salary_max >= X OR salary_min >= X.
+ */
+function payWhere({ period, minPay, currency }: PayFilter): Prisma.JobWhereInput {
+  return {
+    ...(period && { salaryPeriod: period }),
+    ...((currency || minPay > 0) && { salaryCurrency: payCurrency({ currency }) }),
+    ...(minPay > 0 && { OR: [{ salaryMax: { gte: minPay } }, { salaryMin: { gte: minPay } }] }),
+  };
+}
+
+type PublicFilters = Pick<JobsListParams, 'search' | 'location' | 'type' | 'category' | 'campaign'> & PayFilter;
+
 /**
  * Published jobs narrowed by the list filters. Text matching is
  * case-insensitive (ILIKE); the search looks at title (in any language), city, type and category.
  */
-function publicJobsWhere({
-  search,
-  location,
-  type,
-  category,
-  campaign,
-}: Pick<JobsListParams, 'search' | 'location' | 'type' | 'category' | 'campaign'>): Prisma.JobWhereInput {
+function publicJobsWhere({ search, location, type, category, campaign, ...pay }: PublicFilters): Prisma.JobWhereInput {
   const contains = { contains: search, mode: 'insensitive' } as const;
+  const payFilter = payWhere(pay);
   return {
     status: PUBLIC_STATUS,
     ...(location && { city: { slug: location } }),
     ...(type && { jobType: { slug: type } }),
     ...(category && { jobCategory: { slug: category } }),
     ...(campaign && { campaignId: campaign }),
+    // AND keeps the pay OR apart from the search OR below.
+    ...(Object.keys(payFilter).length > 0 && { AND: [payFilter] }),
     ...(search && {
       OR: [
         { title: contains },
@@ -156,12 +180,10 @@ export async function listPublishedJobsPage(
 
 /**
  * Cities with at least one published job, A–Z, for the location filter. Each
- * count applies the other active filters (search, type, category, campaign) but not the
+ * count applies the other active filters (search, type, category, campaign, pay) but not the
  * location itself, so a chip says how many roles picking it would show.
  */
-export async function listPublicCities(
-  params: Pick<JobsListParams, 'search' | 'type' | 'category' | 'campaign'>
-): Promise<CityOption[]> {
+export async function listPublicCities(params: Omit<PublicFilters, 'location'>): Promise<CityOption[]> {
   const cities = await prisma.city.findMany({
     where: { jobs: { some: { status: PUBLIC_STATUS } } },
     select: {

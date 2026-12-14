@@ -77,7 +77,8 @@ export default async function CandidateProfilePage({ params }: PageProps<"/admin
         <div className="flex flex-col gap-6 lg:col-span-2">
           <ProfileCard application={application} name={name} matchPercent={matchPercent} />
           <section className={`${cardClass} flex flex-col gap-5 p-5 sm:p-6`}>
-            {application.viewerIsClient ? (
+            {/* Only MANAGER members of the client record the interview; VIEWER members read it. */}
+            {application.viewerIsClient && application.viewerCanManage ? (
               <>
                 <h2 className={sectionTitle}>Employer interview</h2>
                 <InterviewSection application={application} />

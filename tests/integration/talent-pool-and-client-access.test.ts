@@ -22,7 +22,7 @@ import {
 } from '@/lib/admin/queries';
 import { submitPublicApplication } from '@/lib/jobs/submit-application';
 import { userCreateSchema } from '@/schemas/AdminSchemas';
-import { actAsClientUser, notifications, RedirectSignal, testAuth } from '../setup/integration-mocks';
+import { actAsClientUser, RedirectSignal, testAuth } from '../setup/integration-mocks';
 import {
   applyForm,
   asEmployerOf,
@@ -166,8 +166,7 @@ describe('talent pool: candidates without a job', () => {
     expect(app.status).toBe('pending');
     expect(app.events[0].note).toContain('name "Mallory Public"');
     expect(app.events[0].note).toContain('phone "+357 99 111111"');
-    expect(notifications.at(-1)).toMatchObject({ title: 'New application: check the details' });
-    expect(notifications.at(-1)?.message).toContain('Owner Test');
+    expect(await prisma.outboxEvent.count({ where: { eventType: 'application.notify', aggregateId: app.id } })).toBe(1);
   });
 
   it('a returning applicant with matching details (spacing, case, phone format aside) fills a missing CV', async () => {
@@ -181,7 +180,7 @@ describe('talent pool: candidates without a job', () => {
     expect((await prisma.candidate.findUniqueOrThrow({ where: { id: person.id } })).cvPath).toBeTruthy();
     const app = await prisma.jobApplication.findFirstOrThrow({ where: { candidateId: person.id }, include: { events: true } });
     expect(app.events[0].note).toBeNull();
-    expect(notifications.at(-1)).toMatchObject({ title: 'New job application' });
+    expect(await prisma.outboxEvent.count({ where: { eventType: 'application.notify', aggregateId: app.id } })).toBe(1);
   });
 
   it('the pool holds only people not hired and with no job in progress; rejected ones come back', async () => {

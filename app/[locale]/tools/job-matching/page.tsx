@@ -10,8 +10,7 @@ import ImageHero from "@/components/ui/ImageHero";
 // Job Matching: the visitor sends their details and CV, joins the talent pool and sees the open
 // jobs closest to their CV (lib/matching/public-match.ts, through the matchJobs Server Action).
 
-// The Server Action reads the CV and calls the embedding model while the visitor waits.
-export const maxDuration = 60;
+// Matching work is queued and completed by the standalone outbox worker.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata.pages.job_matching");

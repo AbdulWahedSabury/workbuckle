@@ -1,8 +1,16 @@
+import type { PublicSalary } from "@/lib/jobs/salary";
+
 /** A published job as the public lists show it. */
 export interface PublicJobSummary {
   id: string;
   title: string;
+  /**
+   * Display text in the requested locale: the job's salary text as written when it
+   * has one, else the structured salary formatted for the locale. '' when neither.
+   */
   salary: string;
+  /** Structured salary (amounts, currency, period); null while the job only has salary text. */
+  salaryRange: PublicSalary | null;
   experience: string;
   /** Client name associated with the job. */
   client: string;

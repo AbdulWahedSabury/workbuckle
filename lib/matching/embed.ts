@@ -11,6 +11,7 @@ const TIMEOUT_MS = 20_000;
 const RETRY_DELAY_MS = 2_000;
 
 interface EmbeddingResponse {
+  model?: string;
   data?: { embedding?: number[] }[];
 }
 
@@ -43,7 +44,11 @@ export async function embedText(text: string): Promise<number[] | null> {
   const response = await postEmbedding(input, apiKey);
   if (!response.ok) throw new Error(`OpenAI returned ${response.status}: ${(await response.text()).slice(0, 300)}`);
 
-  const vector = ((await response.json()) as EmbeddingResponse).data?.[0]?.embedding;
+  const result = (await response.json()) as EmbeddingResponse;
+  if (result.model && result.model !== MODEL) {
+    throw new Error(`OpenAI returned model ${result.model}, expected ${MODEL}.`);
+  }
+  const vector = result.data?.[0]?.embedding;
   if (vector?.length !== EMBEDDING_DIMENSIONS) {
     throw new Error(`${MODEL} returned ${vector?.length ?? 0} dimensions, expected ${EMBEDDING_DIMENSIONS}.`);
   }

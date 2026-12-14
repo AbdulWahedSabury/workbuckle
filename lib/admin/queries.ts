@@ -13,8 +13,7 @@ import {
   type ApplicationStatus,
   type CandidateStatus,
 } from '@/schemas/AdminSchemas';
-import { applicationScope, isClientUser, jobScope, scoped } from '@/lib/admin/scope';
-import { canEdit } from '@/lib/auth/roles';
+import { applicationScope, canManageForClient, isClientUser, jobScope, scoped } from '@/lib/admin/scope';
 
 export async function getAdminCounts() {
   const user = await requireView('dashboard');
@@ -590,10 +589,16 @@ const jobListInclude = {
   client: { select: { name: true } },
   city: { select: { name: true } },
   jobType: { select: { name: true } },
-  _count: { select: { applications: true } },
 } satisfies Prisma.JobInclude;
 
+/**
+ * `_count.applications` is the number of applications the viewer may see. It is
+ * filled from one grouped query over the page's job ids, not by Prisma's `_count`
+ * include, which aggregates the whole job_applications table before the LIMIT
+ * (see prisma/INDEX_STRATEGY.md).
+ */
 export type JobListRow = Prisma.JobGetPayload<{ include: typeof jobListInclude }> & {
+  _count: { applications: number };
   candidateStatusCounts: Record<ApplicationStatus, number>;
 };
 
@@ -634,16 +639,14 @@ export async function listJobs(params: ListParams<JobSortKey>): Promise<Paginate
           ...(sort ? jobOrderBy[sort.key](sort.dir) : [{ updatedAt: 'desc' as const }]),
           { id: 'asc' },
         ],
-        include: {
-          ...jobListInclude,
-          _count: { select: { applications: { where: applicationScope(user) } } },
-        },
+        include: jobListInclude,
         skip,
         take,
       })
   );
 
   const rows = page.rows;
+  // One grouped query for the page: per-status counts, and their sum as the total.
   const counts = rows.length
     ? await prisma.jobApplication.groupBy({
         by: ['jobId', 'status'],
@@ -652,8 +655,10 @@ export async function listJobs(params: ListParams<JobSortKey>): Promise<Paginate
       })
     : [];
   const countsByJob = new Map<string, Record<ApplicationStatus, number>>();
+  const totalsByJob = new Map<string, number>();
   for (const job of rows) countsByJob.set(job.id, emptyStatusCounts());
   for (const row of counts) {
+    totalsByJob.set(row.jobId, (totalsByJob.get(row.jobId) ?? 0) + row._count._all);
     const jobCounts = countsByJob.get(row.jobId);
     if (jobCounts && isApplicationStatus(row.status)) jobCounts[row.status] = row._count._all;
   }
@@ -662,6 +667,7 @@ export async function listJobs(params: ListParams<JobSortKey>): Promise<Paginate
     ...page,
     rows: rows.map((job) => ({
       ...job,
+      _count: { applications: totalsByJob.get(job.id) ?? 0 },
       candidateStatusCounts: countsByJob.get(job.id)!,
     })),
   };
@@ -749,9 +755,16 @@ export async function listApplications(
     ...(q
       ? {
           OR: [
-            { candidate: { firstName: { contains: q, mode: 'insensitive' } } },
-            { candidate: { lastName: { contains: q, mode: 'insensitive' } } },
-            { candidate: { email: { contains: q, mode: 'insensitive' } } },
+            // One relation filter, so Prisma joins candidates once rather than once per field.
+            {
+              candidate: {
+                OR: [
+                  { firstName: { contains: q, mode: 'insensitive' } },
+                  { lastName: { contains: q, mode: 'insensitive' } },
+                  { email: { contains: q, mode: 'insensitive' } },
+                ],
+              },
+            },
             { job: { title: { contains: q, mode: 'insensitive' } } },
           ],
         }
@@ -800,6 +813,7 @@ export async function getApplication(id: string) {
           id: true,
           title: true,
           status: true,
+          clientId: true,
           totalPositions: true,
           filledPositions: true,
           city: { select: { name: true } },
@@ -823,9 +837,11 @@ export async function getApplication(id: string) {
       },
     },
   });
-  // Interview and the hiring decision: admins, and the client's own users (same rule as requireApplicationManager).
-  const viewerCanManage = canEdit(user.role) || client;
-  return application ? { ...application, viewerIsClient: client, viewerCanManage } : null;
+  if (!application) return null;
+  // Interview and the hiring decision: admins, and MANAGER members of this application's
+  // client (same rule as requireApplicationManager).
+  const viewerCanManage = canManageForClient(user, application.job.clientId);
+  return { ...application, viewerIsClient: client, viewerCanManage };
 }
 
 export type ApplicationDetail = NonNullable<Awaited<ReturnType<typeof getApplication>>>;
@@ -848,7 +864,6 @@ const peopleOrderBy: Record<PeopleSortKey, (dir: SortDir) => Prisma.CandidateOrd
 };
 
 const personListInclude = {
-  _count: { select: { applications: true } },
   positions: { orderBy: { position: { name: 'asc' } }, select: { position: { select: { id: true, name: true } } } },
   applications: {
     orderBy: { createdAt: 'desc' },
@@ -857,7 +872,25 @@ const personListInclude = {
   },
 } satisfies Prisma.CandidateInclude;
 
-export type PersonListRow = Prisma.CandidateGetPayload<{ include: typeof personListInclude }>;
+/**
+ * `_count.applications` is filled from one grouped query over the page's ids, not
+ * by Prisma's `_count` include, which aggregates every application in the table
+ * before the LIMIT (see prisma/INDEX_STRATEGY.md).
+ */
+export type PersonListRow = Prisma.CandidateGetPayload<{ include: typeof personListInclude }> & {
+  _count: { applications: number };
+};
+
+/** Applications per person, for one page of people. */
+async function applicationCountsByCandidate(candidateIds: string[]): Promise<Map<string, number>> {
+  if (candidateIds.length === 0) return new Map();
+  const rows = await prisma.jobApplication.groupBy({
+    by: ['candidateId'],
+    where: { candidateId: { in: candidateIds } },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.candidateId, row._count._all]));
+}
 
 /**
  * The talent pool: people free to put forward. Not hired, and no job in progress:
@@ -900,7 +933,7 @@ export async function listPeople(
         }
       : {}),
   };
-  return fetchPage(
+  const page = await fetchPage(
     params,
     () => prisma.candidate.count({ where }),
     ({ skip, take }) =>
@@ -912,6 +945,11 @@ export async function listPeople(
         take,
       })
   );
+  const counts = await applicationCountsByCandidate(page.rows.map((person) => person.id));
+  return {
+    ...page,
+    rows: page.rows.map((person) => ({ ...person, _count: { applications: counts.get(person.id) ?? 0 } })),
+  };
 }
 
 /** Talent pool counts for the tabs (only people in the pool, with `positionId` when filtering by one). */

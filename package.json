@@ -17,7 +17,11 @@
     "seed:talent": "tsx --conditions=react-server scripts/seed-fake-talent.ts",
     "settings:update": "tsx scripts/update-site-settings.ts",
     "embeddings:backfill": "tsx --conditions=react-server scripts/backfill-embeddings.ts",
+    "ai-matching:process": "tsx --conditions=react-server scripts/process-ai-matching.ts",
+    "outbox:worker": "tsx --conditions=react-server scripts/process-outbox.ts",
     "talent:backfill": "tsx --conditions=react-server scripts/backfill-talent-profiles.ts",
+    "hashes:verify": "tsx --conditions=react-server scripts/verify-hashes.ts",
+    "salary:backfill": "tsx --conditions=react-server scripts/backfill-salaries.ts",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },

@@ -5,8 +5,9 @@ import { prisma } from '@/lib/prisma';
 import { assignMatchedCandidate } from '@/lib/admin/actions/candidates';
 import { submitPublicApplication } from '@/lib/jobs/submit-application';
 import { getMatchedCandidates, getMatchedJobOptions, getPoolIndexStats } from '@/lib/matching/queries';
-import { EMBEDDING_DIMENSIONS, toVectorLiteral } from '@/lib/matching/vector';
-import { actAsClientUser, actAsViewer, RedirectSignal, scheduledIndexing } from '../setup/integration-mocks';
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION, toVectorLiteral } from '@/lib/matching/vector';
+import { sha256Hex } from '@/lib/hashes';
+import { actAsClientUser, actAsViewer, RedirectSignal } from '../setup/integration-mocks';
 import {
   applyForm,
   assertInvariants,
@@ -27,7 +28,12 @@ function vectorAt(angle: number): string {
 }
 
 async function setJobVector(jobId: string, angle: number) {
-  await prisma.$executeRaw`UPDATE "jobs" SET "embedding" = ${vectorAt(angle)}::vector, "embedded_at" = now() WHERE "id" = ${jobId}::uuid`;
+  const hash = sha256Hex(`job:${jobId}`);
+  const vector = vectorAt(angle);
+  await prisma.$executeRaw`UPDATE "jobs" SET "embedding" = ${vector}::vector, "embedded_at" = now(), "embedding_hash" = ${hash} WHERE "id" = ${jobId}::uuid`;
+  await prisma.$executeRaw`
+    INSERT INTO "job_embeddings" ("id", "job_id", "model", "model_version", "embedding", "content_hash")
+    VALUES (gen_random_uuid(), ${jobId}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${vector}::vector, ${hash})`;
 }
 
 /** A person with a CV on file, indexed at `angle` (null: CV that couldn't be read). */
@@ -39,9 +45,15 @@ async function indexedPerson(name: string, angle: number | null, status = 'open'
   });
   const literal = angle === null ? null : vectorAt(angle);
   const text = angle === null ? null : `${name} CV. Skills: cooking, service`;
+  const hash = text === null ? null : sha256Hex(text);
   await prisma.$executeRaw`
-    UPDATE "candidates" SET "embedding" = ${literal}::vector, "cv_text" = ${text}, "embedded_at" = now()
+    UPDATE "candidates" SET "embedding" = ${literal}::vector, "cv_text" = ${text}, "cv_hash" = ${hash}, "embedded_at" = now()
     WHERE "id" = ${person.id}::uuid`;
+  if (literal && hash) {
+    await prisma.$executeRaw`
+      INSERT INTO "candidate_embeddings" ("id", "candidate_id", "model", "model_version", "embedding", "content_hash")
+      VALUES (gen_random_uuid(), ${person.id}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${literal}::vector, ${hash})`;
+  }
   return person;
 }
 
@@ -210,19 +222,19 @@ describe('assign a matched candidate', () => {
   });
 });
 
-describe('indexing is queued when a CV arrives', () => {
-  it('a new public applicant is queued; a returning one who already has a CV is not', async () => {
+describe('CV work is written to the transactional outbox', () => {
+  it('a new public applicant is queued; a returning one who already has a CV is not re-queued', async () => {
     const f = await createJobFixtures();
     const job = await createJob(f, 3);
     await prisma.job.update({ where: { id: job.id }, data: { status: 'published' } });
 
     await submitPublicApplication(job.id, applyForm('new@person.test'), requestHeaders());
     const created = await prisma.candidate.findUniqueOrThrow({ where: { email: 'new@person.test' } });
-    expect(scheduledIndexing.candidates).toEqual([created.id]);
+    expect(await prisma.outboxEvent.count({ where: { eventType: 'candidate.cv.process', aggregateId: created.id } })).toBe(1);
 
     const second = await createJob(f, 1);
     await prisma.job.update({ where: { id: second.id }, data: { status: 'published' } });
     await submitPublicApplication(second.id, applyForm('new@person.test'), requestHeaders());
-    expect(scheduledIndexing.candidates).toEqual([created.id]);
+    expect(await prisma.outboxEvent.count({ where: { eventType: 'candidate.cv.process', aggregateId: created.id } })).toBe(1);
   });
 });

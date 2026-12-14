@@ -5,6 +5,7 @@ import Link from "next/link";
 import { initialActionState, type ActionState } from "@/lib/admin/action-state";
 import type { SelectOption } from "@/lib/admin/queries";
 import { JOB_STATUSES, type JobStatus } from "@/schemas/AdminSchemas";
+import { SALARY_CURRENCIES, SALARY_PERIODS, type SalaryPeriod } from "@/constants/salary";
 import { defaultLocale, type Locale } from "@/types/locale";
 import LocalizedField from "./LocalizedField";
 import { FormMessage, SelectField, TextField } from "./fields";
@@ -16,7 +17,13 @@ import { fieldsetClass, legendClass, secondaryLinkClass } from "./styles";
 
 export type JobFormValues = {
   title: string;
+  /** Legacy salary text; '' shows the structured salary instead. */
   salary: string;
+  /** Structured salary as typed: amounts like "1400" or "12.50", '' when not set. */
+  salaryMin: string;
+  salaryMax: string;
+  salaryCurrency: string;
+  salaryPeriod: string;
   experience: string;
   totalPositions: string;
   clientId: string;
@@ -50,6 +57,25 @@ const STATUS_LABELS: Record<JobStatus, string> = {
 };
 
 const statusOptions = JOB_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
+
+const PERIOD_LABELS: Record<SalaryPeriod, string> = {
+  hour: "Per hour",
+  day: "Per day",
+  week: "Per week",
+  month: "Per month",
+  year: "Per year",
+  negotiable: "Negotiable (no amounts)",
+};
+
+const periodOptions = [
+  { value: "", label: "Not set" },
+  ...SALARY_PERIODS.map((value) => ({ value, label: PERIOD_LABELS[value] })),
+];
+
+const currencyOptions = SALARY_CURRENCIES.map((value) => ({ value, label: value }));
+
+const SALARY_TEXT_HINT =
+  "Optional. When filled in, the site shows this text exactly as written instead of the amounts above, so keep the two in step. Leave blank to show the amounts, formatted for each language.";
 
 const RICH_TEXT_FIELDS = [
   {
@@ -144,15 +170,16 @@ export default function JobForm({
                 />
               )}
             </LocalizedField>
+            <SalaryFields value={value} errors={errors} isNew={!initialJob} />
             <div className="grid gap-5 sm:grid-cols-2">
-              <LocalizedField label="Salary" field="salary" errors={errors} required>
+              <LocalizedField label="Salary text" field="salary" errors={errors} hint={SALARY_TEXT_HINT}>
                 {(input) => (
                   <TextField
                     name={input.name}
                     label={input.label}
                     required={input.required}
                     hideLabel
-                    placeholder={input.locale === defaultLocale ? "€1,200 – €1,500 / month" : undefined}
+                    placeholder={input.locale === defaultLocale ? "€1,200 – €1,500 / month + tips" : undefined}
                     defaultValue={localizedValue("salary", input.locale, input.name)}
                     error={errors[input.name]}
                   />
@@ -305,3 +332,61 @@ export default function JobForm({
   );
 }
 
+
+type FieldValue = (field: Exclude<keyof JobFormValues, "translations">) => string | undefined;
+
+/**
+ * The structured salary: period, currency and a min/max range. Required for new
+ * jobs; existing jobs may keep relying on their salary text until converted.
+ */
+function SalaryFields({
+  value,
+  errors,
+  isNew,
+}: {
+  value: FieldValue;
+  errors: NonNullable<ActionState["errors"]>;
+  isNew: boolean;
+}) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <SelectField
+        name="salaryPeriod"
+        label="Salary paid"
+        required={isNew}
+        options={periodOptions}
+        defaultValue={value("salaryPeriod") ?? ""}
+        error={errors.salaryPeriod}
+        hint={
+          isNew
+            ? "How often the amounts are paid, or Negotiable."
+            : "Not set: the site shows the salary text. Set it to make this job searchable by pay."
+        }
+      />
+      <SelectField
+        name="salaryCurrency"
+        label="Currency"
+        options={currencyOptions}
+        defaultValue={value("salaryCurrency") || "EUR"}
+        error={errors.salaryCurrency}
+        hint="Ignored for Negotiable."
+      />
+      <TextField
+        name="salaryMin"
+        label="Minimum"
+        placeholder="1200"
+        defaultValue={value("salaryMin")}
+        error={errors.salaryMin}
+        hint="Per period, e.g. 1200 or 12.50 (no commas). Leave blank for “up to”."
+      />
+      <TextField
+        name="salaryMax"
+        label="Maximum"
+        placeholder="1500"
+        defaultValue={value("salaryMax")}
+        error={errors.salaryMax}
+        hint="Leave blank for “from”. Same as the minimum for a fixed amount."
+      />
+    </div>
+  );
+}

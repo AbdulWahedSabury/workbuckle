@@ -6,6 +6,9 @@ export const EMBEDDING_DIMENSIONS = 384;
 /** OpenAI embedding model for CVs, jobs and searches. Part of each job's embedding hash, so changing it re-embeds jobs. */
 export const EMBEDDING_MODEL = process.env.OPENAI_EMBEDDING_MODEL ?? 'text-embedding-3-small';
 
+/** Change when the configured dimensions or embedding preprocessing changes. */
+export const EMBEDDING_MODEL_VERSION = process.env.OPENAI_EMBEDDING_MODEL_VERSION ?? 'v1-384';
+
 /**
  * Words sent per text: about 4 pages of CV, or roughly 3,200 tokens, well under
  * the API's 8,191-token input limit. Anything after it rarely changes the match.

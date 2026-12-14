@@ -8,8 +8,7 @@ const METHODS = 'POST, OPTIONS';
 /** The CV limit is 10 MB (cvFileSchema); the rest of the form is small. Same cap as Server Actions (next.config.ts). */
 const MAX_BODY_BYTES = 11 * 1024 * 1024;
 
-// CV upload, storage and the notification can outlast a short default; CV indexing then runs in after().
-export const maxDuration = 60;
+// CV indexing and matching are processed by the standalone outbox worker.
 
 export async function OPTIONS(req: NextRequest) {
   return new Response(null, { status: 204, headers: getCorsHeaders(req.headers.get('origin'), METHODS) });
@@ -45,8 +44,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/jobs/[id]/a
       { data: result },
       { status: result.ok ? 200 : 400, headers },
     );
-  } catch (error) {
-    console.error('Public job application failed:', error);
+  } catch {
+    console.error('Public job application failed.');
     return NextResponse.json<ApiResponse<{ ok: false; message: string }>>(
       { data: { ok: false, message: 'We could not submit your application. Please try again.' } },
       { status: 500, headers },

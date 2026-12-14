@@ -7,8 +7,9 @@ import { useTranslations } from "next-intl";
 import CaptchaWidget, { type CaptchaHandle } from "@/components/form/CaptchaWidget";
 import { Link } from "@/i18n/navigation";
 import { CAPTCHA_ENABLED } from "@/lib/captcha/config";
+import type { PublicJobMatch } from "@/lib/matching/public-match";
 import JobMatchCard from "./JobMatchCard";
-import type { SavedMatches } from "./match-storage";
+import { saveMatches, type SavedMatches } from "./match-storage";
 import { useOneClickApply } from "./useOneClickApply";
 
 interface JobMatchResultsProps {
@@ -23,7 +24,7 @@ const ghostButtonClass =
 /** The open jobs closest to the visitor's CV, best first, each with one-click "Apply now". */
 export default function JobMatchResults({ outcome, onStartOver }: JobMatchResultsProps) {
   const t = useTranslations("pages.job_matching.results");
-  const { readable, matches, applied } = outcome;
+  const { readable, matches, applied, pending, failed, requestToken } = outcome;
   const rootRef = useRef<HTMLDivElement>(null);
   const captchaRef = useRef<CaptchaHandle>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -36,6 +37,35 @@ export default function JobMatchResults({ outcome, onStartOver }: JobMatchResult
   useEffect(() => {
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
+
+  useEffect(() => {
+    if (!pending || !requestToken) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    let checks = 0;
+    const poll = async () => {
+      try {
+        const response = await fetch("/api/matching", { cache: "no-store", headers: { Authorization: `Bearer ${requestToken}` } });
+        if (!response.ok) return;
+        const data = await response.json() as { status?: string; result?: { readable?: boolean; matches?: PublicJobMatch[] } };
+        if (!active) return;
+        if (data.status === "complete" && data.result && Array.isArray(data.result.matches)) {
+          saveMatches({ readable: data.result.readable === true, matches: data.result.matches, pending: false });
+          return;
+        }
+        if (data.status === "failed") {
+          saveMatches({ readable: false, matches: [], pending: false, failed: true });
+          return;
+        }
+      } catch {
+        // Keep polling after a transient network failure; the durable worker may still be running.
+      }
+      checks += 1;
+      if (active && checks < 80) timer = setTimeout(poll, 3000);
+    };
+    timer = setTimeout(poll, 2500);
+    return () => { active = false; clearTimeout(timer); };
+  }, [pending, requestToken]);
 
   return (
     <div ref={rootRef} className="scroll-mt-32 space-y-10 sm:space-y-12">
@@ -89,7 +119,7 @@ export default function JobMatchResults({ outcome, onStartOver }: JobMatchResult
           </ol>
         </section>
       ) : (
-        <EmptyResult readable={readable} />
+        <EmptyResult readable={readable} pending={pending} failed={failed} />
       )}
 
       <div className="flex justify-center">
@@ -102,14 +132,14 @@ export default function JobMatchResults({ outcome, onStartOver }: JobMatchResult
 }
 
 /** No list to show: the CV had no readable text, or no open job is close enough to rank. */
-function EmptyResult({ readable }: { readable: boolean }) {
+function EmptyResult({ readable, pending, failed }: { readable: boolean; pending: boolean; failed: boolean }) {
   const t = useTranslations("pages.job_matching.results");
   const Icon = readable ? SearchX : FileWarning;
 
   return (
     <div className="flex items-start gap-4 rounded-card border border-line bg-white px-6 py-6 shadow-sm sm:px-8 sm:py-7">
       <Icon className="mt-0.5 size-6 flex-none text-gray-2" aria-hidden="true" />
-      <p className="text-sm text-gray-2 sm:text-base">{readable ? t("none") : t("unreadable")}</p>
+      <p className="text-sm text-gray-2 sm:text-base">{pending ? t("pending") : failed ? t("failed") : readable ? t("none") : t("unreadable")}</p>
     </div>
   );
 }

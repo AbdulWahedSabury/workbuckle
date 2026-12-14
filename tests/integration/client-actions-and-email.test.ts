@@ -176,10 +176,12 @@ describe('candidate profile email', () => {
   }
 
   it('goes to the client’s logins (not the client email), with a portal link and the CV', async () => {
-    const app = await submittedApp({ logins: ['HR@Client.test', 'boss@client.test'], clientEmail: 'office@client.test' });
+    // Login emails are stored lower-case (users_email_normalized_check, prisma/CONSTRAINTS.md).
+    const app = await submittedApp({ logins: ['hr@client.test', 'boss@client.test'], clientEmail: 'office@client.test' });
     expect(await sendCandidateProfileEmail(app.id)).toEqual({});
     expect(sentMail).toHaveLength(1);
-    expect(sentMail[0].to).toEqual(['hr@client.test', 'boss@client.test']);
+    // Every login, in no particular order (a set of recipients).
+    expect([...sentMail[0].to].sort()).toEqual(['boss@client.test', 'hr@client.test']);
     expect(sentMail[0].text).toContain(`https://portal.test/admin/candidates/${app.id}`);
     expect(sentMail[0].html).toContain('Open candidate in portal');
     expect(sentMail[0].attachments.map((a) => a.filename.split('-').pop())).toEqual(['CV.pdf', 'notes.txt']);

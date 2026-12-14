@@ -2,9 +2,11 @@
 
 import { createContext, startTransition, use, useOptimistic, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { isPaidSalaryPeriod, type SalaryPeriod } from "@/constants/salary";
 import {
   EMPTY_JOBS_PARAMS,
   hasJobsFilters,
+  MAX_MIN_PAY,
   writeJobsParams,
   type JobsListParams,
 } from "@/lib/jobs/jobs-params";
@@ -12,7 +14,7 @@ import {
 type JobsQuery = JobsListParams & {
   /** True while the server is rendering results for a new query. */
   isPending: boolean;
-  /** True when search, location, type, category or campaign narrows the list. */
+  /** True when search, location, type, category, campaign or pay narrows the list. */
   hasFilters: boolean;
   setSearch: (search: string) => void;
   /** City slug; '' for every city. */
@@ -22,6 +24,10 @@ type JobsQuery = JobsListParams & {
   setCategory: (category: string) => void;
   /** Campaign id; '' for every campaign. */
   setCampaign: (campaign: string) => void;
+  /** Salary period; '' for any pay. Clears the minimum when the period has no amounts. */
+  setPeriod: (period: SalaryPeriod | "") => void;
+  /** Whole amount; 0 for no minimum. Ignored without a paid period. */
+  setMinPay: (minPay: number) => void;
   setPage: (page: number) => void;
   clearFilters: () => void;
   /** URL for these params with `page` swapped, for real <a href>s. */
@@ -86,6 +92,16 @@ export function JobsQueryProvider({
     },
     setCampaign(campaign) {
       if (campaign !== params.campaign) navigate({ ...params, campaign, page: 1 });
+    },
+    setPeriod(period) {
+      if (period === params.period) return;
+      const minPay = isPaidSalaryPeriod(period) ? params.minPay : 0;
+      navigate({ ...params, period, minPay, page: 1 });
+    },
+    setMinPay(value) {
+      const minPay =
+        isPaidSalaryPeriod(params.period) && Number.isInteger(value) && value > 0 ? Math.min(value, MAX_MIN_PAY) : 0;
+      if (minPay !== params.minPay) navigate({ ...params, minPay, page: 1 });
     },
     setPage(page) {
       if (page === params.page) return;

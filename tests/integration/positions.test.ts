@@ -85,6 +85,7 @@ describe('position catalog', () => {
 describe('jobs need a position', () => {
   const jobValues = (f: Awaited<ReturnType<typeof createJobFixtures>>, positionId: string) => ({
     title: 'Waiter', salary: '€1,200', experience: '1 year', totalPositions: '2',
+    salaryMin: '1200', salaryMax: '', salaryCurrency: 'EUR', salaryPeriod: 'month',
     clientId: f.client.id, cityId: f.city.id, jobTypeId: f.jobType.id, jobCategoryId: f.category.id,
     positionId, campaignId: '', status: 'published',
     description: '<p>d</p>', responsibilities: '<p>r</p>', requirements: '<p>q</p>', benefits: '<p>b</p>',

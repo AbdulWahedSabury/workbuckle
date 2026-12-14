@@ -12,12 +12,24 @@ function label(event: Event, value: string): string {
 }
 
 function describe(event: Event): string {
-  const what = event.field === "interview" ? "Interview" : "Status";
-  const to = label(event, event.toValue);
-  return event.fromValue ? `${what}: ${label(event, event.fromValue)} → ${to}` : `${what}: ${to}`;
+  if (event.field === "status" || event.field === "interview") {
+    const what = event.field === "interview" ? "Interview" : "Status";
+    const to = event.toValue ? label(event, event.toValue) : "(empty)";
+    return event.fromValue ? `${what}: ${label(event, event.fromValue)} → ${to}` : `${what}: ${to}`;
+  }
+  const fieldNames: Record<string, string> = {
+    interview_at: "Interview date",
+    interview_notes: "Interview notes",
+    employer_feedback: "Employer feedback",
+    screening_notes: "Screening notes",
+  };
+  const field = fieldNames[event.field] ?? event.field;
+  const from = event.fromValue ?? "(empty)";
+  const to = event.toValue ?? "(empty)";
+  return `${field}: ${from} → ${to}`;
 }
 
-/** Newest-first timeline of status and interview changes. */
+/** Newest-first timeline of status, interview, and review-field changes. */
 export default function ApplicationHistory({ events }: { events: Event[] }) {
   if (!events.length) {
     return <p className="text-sm text-gray-2/60">No changes recorded yet.</p>;

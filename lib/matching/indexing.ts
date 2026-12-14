@@ -1,12 +1,11 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
-import { after } from 'next/server';
+import { embeddingSourceHash, sha256Hex } from '@/lib/hashes';
 import { prisma } from '@/lib/prisma';
 import { cvObjectPath } from '@/lib/cv-storage';
 import { generateTalentProfile } from '@/lib/talent-pool/anonymize';
 import { findStoredCvVector } from './cv-vectors';
 import { removeUnusedCachedProfiles } from '@/lib/talent-pool/extraction-cache';
-import { EMBEDDING_MODEL, htmlToText, toVectorLiteral } from './vector';
+import { EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION, htmlToText, toVectorLiteral } from './vector';
 
 // The embedding client and the PDF reader (pdf.js with a native canvas) are
 // loaded only when something is actually indexed. Admin pages import this module
@@ -51,7 +50,17 @@ async function jobText(jobId: string): Promise<{ text: string; updatedAt: Date; 
 
 /** Identifies what a job's vector was made from: the model and the exact text. */
 function embeddingHash(text: string): string {
-  return createHash('sha256').update(`${EMBEDDING_MODEL}\n${text}`).digest('hex');
+  return embeddingSourceHash(`${EMBEDDING_MODEL}@${EMBEDDING_MODEL_VERSION}`, text);
+}
+
+/**
+ * The job's stored embedding hash next to the one its current text and model
+ * would give, without calling OpenAI. Null if the job no longer exists. Used by
+ * scripts/verify-hashes.ts.
+ */
+export async function jobEmbeddingHashes(jobId: string): Promise<{ stored: string | null; current: string } | null> {
+  const job = await jobText(jobId);
+  return job ? { stored: job.embeddingHash, current: embeddingHash(job.text) } : null;
 }
 
 /**
@@ -64,7 +73,37 @@ export async function indexJob(jobId: string, { fresh = false }: { fresh?: boole
   const job = await jobText(jobId);
   if (!job) return;
   const hash = embeddingHash(job.text);
-  if (!fresh && job.embeddingHash === hash) return;
+  if (!fresh && job.embeddingHash === hash) {
+    const stored = await prisma.$queryRaw<{ present: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM "job_embeddings" WHERE "job_id" = ${jobId}::uuid
+        AND "model" = ${EMBEDDING_MODEL} AND "model_version" = ${EMBEDDING_MODEL_VERSION} AND "content_hash" = ${hash}) AS present`;
+    if (stored[0]?.present) {
+      await completeEmbeddingWork('job', jobId, hash);
+      return;
+    }
+  }
+  // Legacy job hashes contain the model name and exact source text. When that
+  // hash still matches, the old vector's provenance is provable, so carry it
+  // forward without an API call.
+  const legacyHash = embeddingSourceHash(EMBEDDING_MODEL, job.text);
+  if (!fresh && job.embeddingHash === legacyHash) {
+    const copied = await prisma.$executeRaw`
+      WITH source AS (
+        UPDATE "jobs" SET "embedding_hash" = ${hash}
+        WHERE "id" = ${jobId}::uuid AND "updated_at" = ${job.updatedAt}
+          AND "embedding_hash" = ${legacyHash} AND "embedding" IS NOT NULL
+        RETURNING "id", "embedding"
+      )
+      INSERT INTO "job_embeddings" ("id", "job_id", "model", "model_version", "embedding", "content_hash", "created_at")
+      SELECT gen_random_uuid(), "id", ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, "embedding", ${hash}, now() FROM source
+      ON CONFLICT ("job_id", "model", "model_version") DO UPDATE SET
+        "embedding" = EXCLUDED."embedding", "content_hash" = EXCLUDED."content_hash", "created_at" = EXCLUDED."created_at"`;
+    if (copied > 0) {
+      await completeEmbeddingWork('job', jobId, hash);
+      return;
+    }
+  }
+  await markEmbeddingPending('job', jobId, hash);
 
   const embedText = await loadEmbedText();
   const vector = await embedText(job.text);
@@ -73,6 +112,17 @@ export async function indexJob(jobId: string, { fresh = false }: { fresh?: boole
     UPDATE "jobs"
     SET "embedding" = ${literal}::vector, "embedded_at" = now(), "embedding_hash" = ${vector ? hash : null}
     WHERE "id" = ${jobId}::uuid AND "updated_at" = ${job.updatedAt}`;
+  if (vector) {
+    await prisma.$executeRaw`
+      INSERT INTO "job_embeddings" ("id", "job_id", "model", "model_version", "embedding", "content_hash", "created_at")
+      SELECT gen_random_uuid(), ${jobId}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${literal}::vector, ${hash}, now()
+      WHERE EXISTS (SELECT 1 FROM "jobs" WHERE "id" = ${jobId}::uuid AND "updated_at" = ${job.updatedAt})
+      ON CONFLICT ("job_id", "model", "model_version") DO UPDATE SET
+        "embedding" = EXCLUDED."embedding", "content_hash" = EXCLUDED."content_hash", "created_at" = EXCLUDED."created_at"`;
+    await completeEmbeddingWork('job', jobId, hash);
+  } else if (job.text.trim()) {
+    throw new Error('Job embedding generation returned no vector.');
+  }
 }
 
 /**
@@ -91,6 +141,7 @@ export async function indexCandidate(candidateId: string, { fresh = false }: { f
 
   const objectPath = person.cvUrl ? cvObjectPath({ cvPath: person.cvPath, cvUrl: person.cvUrl }) : null;
   const { fileHash, text } = objectPath ? await (await loadReadStoredCv())(objectPath) : { fileHash: null, text: null };
+  if (fileHash) await markEmbeddingPending('candidate', candidateId, fileHash);
   const reused = fileHash && text && !fresh ? await findStoredCvVector(fileHash) : null;
   const vector = reused?.vector ?? (text ? await (await loadEmbedText())(text) : null);
   const literal = vector ? toVectorLiteral(vector) : null;
@@ -99,18 +150,28 @@ export async function indexCandidate(candidateId: string, { fresh = false }: { f
     UPDATE "candidates"
     SET "cv_text" = ${text}, "cv_hash" = ${fileHash}, "embedding" = ${literal}::vector, "embedded_at" = now()
     WHERE "id" = ${candidateId}::uuid AND "cv_url" IS NOT DISTINCT FROM ${person.cvUrl}`;
+  if (vector && fileHash) {
+    await prisma.$executeRaw`
+      INSERT INTO "candidate_embeddings" ("id", "candidate_id", "model", "model_version", "embedding", "content_hash", "created_at")
+      SELECT gen_random_uuid(), ${candidateId}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${literal}::vector, ${fileHash}, now()
+      WHERE EXISTS (SELECT 1 FROM "candidates" WHERE "id" = ${candidateId}::uuid AND "cv_url" IS NOT DISTINCT FROM ${person.cvUrl} AND "cv_hash" = ${fileHash})
+      ON CONFLICT ("candidate_id", "model", "model_version") DO UPDATE SET
+        "embedding" = EXCLUDED."embedding", "content_hash" = EXCLUDED."content_hash", "created_at" = EXCLUDED."created_at"`;
+    await completeEmbeddingWork('candidate', candidateId, fileHash);
+  } else if (fileHash && !text) {
+    // Unreadable CVs are completed without a vector; they must not retry forever.
+    await completeEmbeddingWork('candidate', candidateId, fileHash);
+  } else if (fileHash && text) {
+    throw new Error('Candidate embedding generation returned no vector.');
+  }
 
   // The public talent pool shows an anonymised version of this CV text. A
   // failure here leaves the old profile; npm run talent:backfill can redo it.
-  await generateTalentProfile(candidateId).catch(logFailure('talent profile', candidateId));
+  await generateTalentProfile(candidateId);
   // A replaced CV's cached extraction goes once no one else has that file.
   if (person.cvHash && person.cvHash !== fileHash) {
-    await removeUnusedCachedProfiles([person.cvHash]).catch(logFailure('CV extraction cache for', candidateId));
+    await removeUnusedCachedProfiles([person.cvHash]).catch(() => console.error('Matching: could not clean up an unused CV extraction cache.'));
   }
-}
-
-function logFailure(kind: string, id: string) {
-  return (error: unknown) => console.error(`Matching: could not index ${kind} ${id}.`, error);
 }
 
 /**
@@ -118,15 +179,40 @@ function logFailure(kind: string, id: string) {
  * A failure is logged and leaves the old vector (or none); the backfill
  * script (npm run embeddings:backfill) can redo it.
  */
-export function scheduleJobIndexing(jobId: string): void {
-  after(() => indexJob(jobId).catch(logFailure('job', jobId)));
+/** Record completion without logging source text, CV data, or model credentials. */
+async function completeEmbeddingWork(entityType: 'candidate' | 'job', entityId: string, contentHash: string): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE "embedding_work" SET "status" = 'COMPLETE', "last_error" = NULL, "updated_at" = now()
+    WHERE "entity_type" = ${entityType} AND "entity_id" = ${entityId}::uuid
+      AND "model" = ${EMBEDDING_MODEL} AND "model_version" = ${EMBEDDING_MODEL_VERSION}`;
+  await prisma.$executeRaw`
+    INSERT INTO "embedding_work" ("id", "entity_type", "entity_id", "model", "model_version", "content_hash", "status", "attempts", "available_at", "last_error", "created_at", "updated_at")
+    VALUES (gen_random_uuid(), ${entityType}, ${entityId}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${contentHash}, 'COMPLETE', 1, now(), NULL, now(), now())
+    ON CONFLICT ("entity_type", "entity_id", "model", "model_version", "content_hash") DO UPDATE SET "status" = 'COMPLETE', "attempts" = "embedding_work"."attempts" + 1, "last_error" = NULL, "updated_at" = now()`;
 }
 
-export function scheduleCandidateIndexing(candidateId: string): void {
-  after(() => indexCandidate(candidateId).catch(logFailure('candidate', candidateId)));
+async function markEmbeddingPending(entityType: 'candidate' | 'job', entityId: string, contentHash: string): Promise<void> {
+  await prisma.$executeRaw`
+    INSERT INTO "embedding_work" ("id", "entity_type", "entity_id", "model", "model_version", "content_hash", "status", "attempts", "available_at", "created_at", "updated_at")
+    VALUES (gen_random_uuid(), ${entityType}, ${entityId}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${contentHash}, 'PENDING', 0, now(), now(), now())
+    ON CONFLICT ("entity_type", "entity_id", "model", "model_version", "content_hash") DO UPDATE SET
+      "status" = 'PENDING', "available_at" = now(), "updated_at" = now()`;
+}
+
+export async function recordEmbeddingFailure(entityType: 'candidate' | 'job', entityId: string, error: unknown): Promise<void> {
+  void error;
+  const message = 'Embedding generation failed';
+  const updated = await prisma.$executeRaw`
+    UPDATE "embedding_work" SET "status" = 'FAILED', "attempts" = "attempts" + 1,
+      "available_at" = now() + LEAST(interval '1 day', interval '5 minutes' * power(2, LEAST("attempts", 8))),
+      "last_error" = ${message}, "updated_at" = now()
+    WHERE "entity_type" = ${entityType} AND "entity_id" = ${entityId}::uuid
+      AND "model" = ${EMBEDDING_MODEL} AND "model_version" = ${EMBEDDING_MODEL_VERSION} AND "status" = 'PENDING'`;
+  if (updated > 0) return;
+  await prisma.$executeRaw`
+    INSERT INTO "embedding_work" ("id", "entity_type", "entity_id", "model", "model_version", "content_hash", "status", "attempts", "available_at", "last_error", "created_at", "updated_at")
+    VALUES (gen_random_uuid(), ${entityType}, ${entityId}::uuid, ${EMBEDDING_MODEL}, ${EMBEDDING_MODEL_VERSION}, ${sha256Hex(`${entityType}:${entityId}`)}, 'FAILED', 1, now() + interval '5 minutes', ${message}, now(), now())
+    ON CONFLICT ("entity_type", "entity_id", "model", "model_version", "content_hash") DO UPDATE SET "status" = 'FAILED', "attempts" = "embedding_work"."attempts" + 1, "available_at" = now() + LEAST(interval '1 day', interval '5 minutes' * power(2, LEAST("embedding_work"."attempts", 8))), "last_error" = EXCLUDED."last_error", "updated_at" = now()`;
 }
 
 /** Builds the talent pool profile for a CV whose text and vector are already stored (the public Job Matching tool). */
-export function scheduleTalentProfile(candidateId: string): void {
-  after(() => generateTalentProfile(candidateId).catch(logFailure('talent profile', candidateId)));
-}

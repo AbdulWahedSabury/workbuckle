@@ -5,13 +5,13 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
 import type { DeleteResult } from '@/lib/admin/action-state';
 import { isNotFound } from '@/lib/admin/form';
-import { sendCandidateProfileEmail } from '@/lib/admin/candidate-profile-email';
+import { enqueueOutboxEvent } from '@/lib/outbox/worker';
 import { removeCvsIfUnused } from '@/lib/admin/cv-files';
 import { markSubmitted, reachesEmployer } from '@/lib/admin/submission';
 import { requireApplicationManager } from '@/lib/admin/application-access';
 import { notifyAgencyOfClientAction } from '@/lib/admin/client-activity';
 import { EMPLOYER_CLOSED } from '@/lib/admin/hiring';
-import { isClientUser } from '@/lib/admin/scope';
+import { CLIENT_LOGINS, isClientUser } from '@/lib/admin/scope';
 import {
   ACTIVE_APPLICATION_STATUSES,
   applicationStatusSchema,
@@ -43,16 +43,17 @@ type StatusContext = {
   clientProfileEmailSentAt: Date | null;
   screeningNotes: string | null;
   candidate: { status: string };
-  job: { client: { email: string | null; _count: { users: number } } };
+  job: { client: { email: string | null; _count: { memberships: number } } };
 };
 
-/** The client can receive the profile email: it has a login (Client user) or an email address. */
-const clientReachable = (client: StatusContext['job']['client']) => Boolean(client.email) || client._count.users > 0;
-const CLIENT_LOGIN_FILTER = { users: { where: { role: 'EMPLOYER' as const } } };
+/** The client can receive the profile email: it has a login (EMPLOYER member) or an email address. */
+const clientReachable = (client: StatusContext['job']['client']) => Boolean(client.email) || client._count.memberships > 0;
+const CLIENT_LOGIN_FILTER = { memberships: CLIENT_LOGINS };
 
 /** Why `next` isn't allowed from where the application stands, if it isn't. */
 function statusBlocker(app: StatusContext, next: ManualApplicationStatus): string | undefined {
   if (app.status === 'hired') return 'This candidate is hired for this job. A hire can’t be changed from the status menu.';
+  if (app.status === 'cancelled') return 'This application was cancelled after the candidate was hired elsewhere.';
   if (app.candidate.status === 'hired' && isActive(next)) {
     return 'This candidate is already hired for another job, so this application can’t be reopened.';
   }
@@ -99,9 +100,8 @@ export async function updateApplicationStatus(id: string, status: string): Promi
   }
 
   if (next === 'submitted' && app.status !== next && !app.clientProfileEmailSentAt) {
-    const email = await sendCandidateProfileEmail(id);
     revalidateApplicationViews(id);
-    return email;
+    return { notice: 'The client profile email has been queued for delivery.' };
   }
 
   revalidateApplicationViews(id);
@@ -117,6 +117,9 @@ async function moveStatus(id: string, from: string, to: ApplicationStatus, actor
     await tx.applicationEvent.create({
       data: { applicationId: id, field: 'status', fromValue: from, toValue: to, actorId },
     });
+    if (to === 'submitted') {
+      await enqueueOutboxEvent(tx, 'application.profile-email', id, { applicationId: id });
+    }
     return true;
   });
 }
@@ -137,7 +140,15 @@ export async function saveInterview(id: string, input: InterviewInput): Promise<
 
   const app = await prisma.jobApplication.findUnique({
     where: { id },
-    select: { status: true, interviewStatus: true, job: { select: { title: true } }, candidate: { select: { firstName: true, lastName: true } } },
+    select: {
+      status: true,
+      interviewStatus: true,
+      interviewAt: true,
+      interviewNotes: true,
+      employerFeedback: true,
+      job: { select: { title: true } },
+      candidate: { select: { firstName: true, lastName: true } },
+    },
   });
   if (!app) return { error: 'This application no longer exists.' };
   if (!isEmployerInterviewStage(app.status)) return { error: EMPLOYER_CLOSED };
@@ -146,7 +157,16 @@ export async function saveInterview(id: string, input: InterviewInput): Promise<
   // Only from the status just checked: if the agency moves it back meanwhile, nothing is written.
   const saved = await prisma.$transaction(async (tx) => {
     const updated = await tx.jobApplication.updateMany({
-      where: { id, status: app.status },
+      // Compare every audited source value so concurrent saves cannot write a
+      // misleading event with a stale previous value.
+      where: {
+        id,
+        status: app.status,
+        interviewStatus: app.interviewStatus,
+        interviewAt: app.interviewAt,
+        interviewNotes: app.interviewNotes,
+        employerFeedback: app.employerFeedback,
+      },
       data: { ...data, ...(toInterview ? { status: 'interview' } : {}) },
     });
     if (!updated.count) return false;
@@ -154,12 +174,19 @@ export async function saveInterview(id: string, input: InterviewInput): Promise<
       ...(app.interviewStatus !== data.interviewStatus
         ? [{ field: 'interview', fromValue: app.interviewStatus, toValue: data.interviewStatus }]
         : []),
+      ...(app.interviewAt?.getTime() !== data.interviewAt?.getTime()
+        ? [{ field: 'interview_at', fromValue: app.interviewAt?.toISOString() ?? null, toValue: data.interviewAt?.toISOString() ?? null }]
+        : []),
+      ...(app.interviewNotes !== (data.interviewNotes || null)
+        ? [{ field: 'interview_notes', fromValue: app.interviewNotes, toValue: data.interviewNotes || null }]
+        : []),
+      ...(app.employerFeedback !== (data.employerFeedback || null)
+        ? [{ field: 'employer_feedback', fromValue: app.employerFeedback, toValue: data.employerFeedback || null }]
+        : []),
       ...(toInterview ? [{ field: 'status', fromValue: app.status, toValue: 'interview' }] : []),
     ];
     if (events.length) {
-      await tx.applicationEvent.createMany({
-        data: events.map((event) => ({ ...event, applicationId: id, actorId: user.id })),
-      });
+      await tx.applicationEvent.createMany({ data: events.map((event) => ({ ...event, applicationId: id, actorId: user.id })) });
     }
     return true;
   });
@@ -210,24 +237,35 @@ export async function rejectApplication(id: string): Promise<DeleteResult> {
 }
 
 export async function saveApplicationScreeningNotes(id: string, notes: string): Promise<DeleteResult> {
-  await requireAdmin();
+  const user = await requireAdmin();
   const parsed = candidateScreeningNotesSchema.safeParse(notes);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid screening notes.' };
-  try {
-    await prisma.jobApplication.update({ where: { id }, data: { screeningNotes: parsed.data || null } });
-  } catch (error) {
-    if (isNotFound(error)) return { error: 'This application no longer exists.' };
-    throw error;
-  }
+  const next = parsed.data || null;
+  const saved = await prisma.$transaction(async (tx) => {
+    const app = await tx.jobApplication.findUnique({ where: { id }, select: { screeningNotes: true } });
+    if (!app) return 'missing' as const;
+    if (app.screeningNotes === next) return 'unchanged' as const;
+    const updated = await tx.jobApplication.updateMany({ where: { id, screeningNotes: app.screeningNotes }, data: { screeningNotes: next } });
+    if (!updated.count) return 'stale' as const;
+    await tx.applicationEvent.create({
+      data: { applicationId: id, field: 'screening_notes', fromValue: app.screeningNotes, toValue: next, actorId: user.id },
+    });
+    return 'saved' as const;
+  });
+  if (saved === 'missing') return { error: 'This application no longer exists.' };
+  if (saved === 'stale') return { error: 'The screening notes changed. Refresh and try again.' };
   revalidatePath(`${LIST_PATH}/${id}`);
   return {};
 }
 
 export async function retryApplicationProfileEmail(id: string): Promise<ActionNotice> {
   await requireAdmin();
-  const result = await sendCandidateProfileEmail(id);
-  if (!result.error) revalidatePath(`${LIST_PATH}/${id}`);
-  return result;
+  const app = await prisma.jobApplication.findUnique({ where: { id }, select: { status: true } });
+  if (!app) return { error: 'This application no longer exists.' };
+  if (app.status !== 'submitted') return { error: 'Set the application status to submitted first.' };
+  await prisma.$transaction((tx) => enqueueOutboxEvent(tx, 'application.profile-email', id, { applicationId: id }));
+  revalidatePath(`${LIST_PATH}/${id}`);
+  return { notice: 'The client profile email has been queued for delivery.' };
 }
 
 /**

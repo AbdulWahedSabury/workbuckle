@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/lib/prisma';
 import { hireCandidate } from '@/lib/admin/actions/hiring';
 import { JOB_CLOSED_MESSAGE, remainingPositions } from '@/lib/jobs/capacity';
-import { rejectApplication, saveInterview, updateApplicationStatus } from '@/lib/admin/actions/applications';
+import { rejectApplication, saveApplicationScreeningNotes, saveInterview, updateApplicationStatus } from '@/lib/admin/actions/applications';
 import { createCandidate as createCandidateAction, setCandidateStatus } from '@/lib/admin/actions/candidates';
 import { submitPublicApplication } from '@/lib/jobs/submit-application';
 import { INTERVIEW_STATUSES } from '@/schemas/AdminSchemas';
@@ -187,6 +187,49 @@ describe('Test E: duplicate hiring protection', () => {
     const results = await Promise.all(Array.from({ length: 5 }, () => hireCandidate(app.id)));
     expect(results.filter((r) => !r.error)).toHaveLength(1);
     expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).filledPositions).toBe(1);
+  });
+});
+
+describe('application audit history', () => {
+  it('records actor and exact before/after values for screening and interview details', async () => {
+    const f = await createJobFixtures();
+    const job = await createJob(f, 2);
+    const app = await createApplication((await createCandidate('Audit')).id, job.id, 'Initial screening');
+
+    expect(await saveApplicationScreeningNotes(app.id, 'Updated screening')).toEqual({});
+    await updateApplicationStatus(app.id, 'submitted');
+    await asEmployerOf(app.id, () => saveInterview(app.id, {
+      interviewStatus: 'scheduled',
+      interviewAt: '2026-11-20T10:00',
+      interviewNotes: 'First interview notes',
+      employerFeedback: 'Initial feedback',
+    }));
+    const clientUser = await prisma.user.findUniqueOrThrow({ where: { email: `hr-${f.client.id}@client.test` } });
+
+    const events = await prisma.applicationEvent.findMany({ where: { applicationId: app.id }, orderBy: { createdAt: 'asc' } });
+    const screening = events.find((event) => event.field === 'screening_notes');
+    expect([screening?.fromValue, screening?.toValue, screening?.actorId]).toEqual(['Initial screening', 'Updated screening', admin.id]);
+    const interviewNotes = events.find((event) => event.field === 'interview_notes');
+    expect([interviewNotes?.fromValue, interviewNotes?.toValue, interviewNotes?.actorId]).toEqual([null, 'First interview notes', clientUser.id]);
+    expect(events.find((event) => event.field === 'employer_feedback')?.toValue).toBe('Initial feedback');
+    expect(events.find((event) => event.field === 'interview_at')?.toValue).toBe('2026-11-20T08:00:00.000Z');
+    expect(events.every((event) => event.createdAt instanceof Date)).toBe(true);
+  });
+
+  it('does not reopen an automatically cancelled application', async () => {
+    const f = await createJobFixtures();
+    const [jobA, jobB] = await Promise.all([createJob(f, 2), createJob(f, 2)]);
+    const person = await createCandidate('Cancelled');
+    const [appA, appB] = await Promise.all([
+      createApplication(person.id, jobA.id),
+      createApplication(person.id, jobB.id),
+    ]);
+    await hireCandidate(appA.id);
+    const before = await prisma.applicationEvent.count({ where: { applicationId: appB.id } });
+
+    expect((await updateApplicationStatus(appB.id, 'rejected')).error).toMatch(/cancelled/);
+    expect(await status(appB.id)).toBe('cancelled');
+    expect(await prisma.applicationEvent.count({ where: { applicationId: appB.id } })).toBe(before);
   });
 });
 

@@ -10,30 +10,49 @@ export class RedirectSignal extends Error {
   }
 }
 
+/** Same shape as PanelUser (lib/admin/panel-user.ts). */
 type TestUser = {
   id: string;
   email: string;
   name: string | null;
   role: 'ADMIN' | 'VIEWER' | 'EMPLOYER';
-  clientId: string | null;
+  memberships: { clientId: string; role: 'MANAGER' | 'VIEWER' }[];
 };
 
 export const testAuth: { user: TestUser; canEdit: boolean } = {
-  user: { id: '', email: 'admin@test.local', name: 'Test Admin', role: 'ADMIN', clientId: null },
+  user: { id: '', email: 'admin@test.local', name: 'Test Admin', role: 'ADMIN', memberships: [] },
   /** false = a signed-in user without edit rights: requireAdmin redirects. */
   canEdit: true,
 };
 
-/** Act as a client (EMPLOYER) user of `clientId` for the rest of the test. */
+/**
+ * Act as a client (EMPLOYER) user with a MANAGER membership of `clientId` (none when
+ * null) for the rest of the test. The membership is in memory only; to act with the
+ * memberships stored in the database, use actAsStoredUser.
+ */
 export function actAsClientUser(id: string, clientId: string | null, name = 'Client') {
-  testAuth.user = { id, email: 'client@test.local', name, role: 'EMPLOYER', clientId };
+  const memberships = clientId ? [{ clientId, role: 'MANAGER' as const }] : [];
+  testAuth.user = { id, email: 'client@test.local', name, role: 'EMPLOYER', memberships };
   testAuth.canEdit = false;
 }
 
 /** A read-only VIEWER (not a client user) for the rest of the test. */
 export function actAsViewer(id: string) {
-  testAuth.user = { id, email: 'viewer@test.local', name: 'Viewer', role: 'VIEWER', clientId: null };
+  testAuth.user = { id, email: 'viewer@test.local', name: 'Viewer', role: 'VIEWER', memberships: [] };
   testAuth.canEdit = false;
+}
+
+/**
+ * Act as a user exactly as getPanelUser would load them (role and memberships read
+ * from the database by the real loader). Throws if they can't open the panel.
+ */
+export async function actAsStoredUser(userId: string): Promise<void> {
+  const { loadPanelUser } = await import('@/lib/admin/panel-user');
+  const user = await loadPanelUser(userId);
+  const role = user?.role;
+  if (!user || !role || role === 'USER') throw new Error(`User ${userId} can't open the panel.`);
+  testAuth.user = { ...user, role };
+  testAuth.canEdit = role === 'ADMIN';
 }
 
 export const sentProfileEmails: string[] = [];

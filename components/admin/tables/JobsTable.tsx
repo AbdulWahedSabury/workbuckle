@@ -15,6 +15,7 @@ import { iconButtonClass } from "@/components/admin/styles";
 import type { ApplicationStatus } from "@/schemas/AdminSchemas";
 import { APPLICATION_STATUS_BADGE } from "@/components/admin/status-labels";
 import { formatDate } from "./format";
+import { jobSalaryText } from "@/lib/jobs/salary-labels";
 
 export const STATUS_BADGE: Record<string, { tone: StatusTone; label: string }> = {
   published: { tone: "success", label: "Published" },
@@ -49,7 +50,14 @@ function jobColumns(canOpenJob: boolean): Column<JobListRow, JobSortKey>[] {
           ) : (
             <span className="font-semibold text-ink">{job.title}</span>
           )}
-          <span className="text-xs text-gray-2">{job.salary}</span>
+          <span className="text-xs text-gray-2">
+            {jobSalaryText(job, "en")}
+            {!job.salaryPeriod && (
+              <span className="ml-1.5 font-semibold text-amber-700" title="No structured salary yet: not searchable by pay">
+                · text only
+              </span>
+            )}
+          </span>
         </div>
       ),
     },

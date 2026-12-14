@@ -8,7 +8,6 @@ import { verifyCaptcha } from '@/lib/captcha/verify';
 import { InvalidCvFileError, removeCv, uploadCv } from '@/lib/cv-storage';
 import { prisma } from '@/lib/prisma';
 import { givePositionOfJob } from '@/lib/admin/positions';
-import { scheduleCandidateIndexing } from '@/lib/matching/indexing';
 import { clientIp, createRateLimiter } from '@/lib/rate-limit';
 import { getMaintenance } from '@/lib/site-settings';
 import { isUuid } from '@/lib/utils';
@@ -117,7 +116,7 @@ export async function submitPublicApplication(
     upload = await uploadCv(cv.data);
   } catch (error) {
     if (error instanceof InvalidCvFileError) return { ok: false, code: 'invalid_cv', message: error.message };
-    console.error('Supabase Storage CV upload failed:', error);
+    console.error('Supabase Storage CV upload failed.');
     return { ok: false, code: 'upload_failed', message: 'We could not upload your CV. Please try again.' };
   }
 
@@ -127,11 +126,10 @@ export async function submitPublicApplication(
     : null;
 
   const fillMissingCv = Boolean(person) && !differences.length;
-  let saved: { applicationId: string; personId: string };
   try {
     // A matching returning applicant without a saved CV gets this one; a mismatch never does,
     // and doesn't get the job's position either (it may not be the person behind the email).
-    saved = await saveApplication(fields.data, jobId, upload, {
+    await saveApplication(fields.data, jobId, upload, {
       fillMissingCv,
       givePosition: !differences.length,
       note,
@@ -141,14 +139,11 @@ export async function submitPublicApplication(
     await removeCv(upload.path);
     // Two submits racing past the check above: the first one saved it.
     if (isUniqueViolation(error)) return { ok: true };
-    console.error('Saving application failed:', error);
+    console.error('Saving application failed.');
     return { ok: false, code: 'server_error', message: 'Something went wrong. Please try again.' };
   }
 
-  // A new person's CV, or one filling an empty profile, is matched against jobs.
-  if (!person || (fillMissingCv && !person.hasCv)) scheduleCandidateIndexing(saved.personId);
-  await notifyNewApplication(saved.applicationId, job.title, fields.data, person && differences.length ? person.name : null);
-
+  // Candidate CV outbox rows are emitted by PostgreSQL triggers in saveApplication's transaction.
   revalidatePath('/admin/candidates');
   revalidatePath('/admin/jobs');
   revalidatePath('/admin');
@@ -198,36 +193,6 @@ function differingDetails(
   return differences;
 }
 
-/**
- * Alerts the admin panel (sound + toast). Best effort: the application is already
- * saved, so a failure is logged, not shown to the visitor. `savedName` is set when
- * the typed details differ from the profile behind that email: possibly someone
- * else using their address, so the admin checks before it goes to an employer.
- */
-async function notifyNewApplication(
-  applicationId: string,
-  jobTitle: string,
-  typed: ApplicationFields,
-  savedName: string | null,
-): Promise<void> {
-  const link = `/admin/candidates/${applicationId}`;
-  if (savedName) {
-    await createAdminNotification({
-      title: 'New application: check the details',
-      message: `An application for ${jobTitle} used ${savedName}'s email (${typed.email}) but different details (typed: ${typed.firstName} ${typed.lastName}, ${typed.phone}). Check it before submitting to the employer.`,
-      type: 'WARNING',
-      link,
-    });
-    return;
-  }
-  await createAdminNotification({
-    title: 'New job application',
-    message: `${typed.firstName} ${typed.lastName} applied for ${jobTitle}.`,
-    type: 'SUCCESS',
-    link,
-  });
-}
-
 /** Finds or creates the person, then adds the pending application and its first history row. */
 async function saveApplication(
   fields: ApplicationFields,
@@ -248,7 +213,19 @@ async function saveApplication(
       await tx.candidate.updateMany({ where: { id: person.id, cvUrl: null }, data: { cvUrl: cv.url, cvPath: cv.path } });
     }
     const application = await tx.jobApplication.create({
-      data: { candidateId: person.id, jobId, status: 'pending', coverLetter, cvUrl: cv.url, cvPath: cv.path },
+      data: {
+        candidateId: person.id,
+        jobId,
+        status: 'pending',
+        coverLetter,
+        cvUrl: cv.url,
+        cvPath: cv.path,
+        legacyFirstName: fields.firstName,
+        legacyLastName: fields.lastName,
+        legacyPhone: fields.phone,
+        legacyEmail: fields.email,
+        legacyLinkedin: fields.linkedin,
+      },
       select: { id: true },
     });
     await tx.applicationEvent.create({

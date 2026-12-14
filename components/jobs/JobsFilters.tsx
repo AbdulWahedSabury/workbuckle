@@ -1,14 +1,16 @@
 "use client";
 
-import { Briefcase, ChevronDown, LayoutGrid, Megaphone, X, type LucideIcon } from "lucide-react";
+import { Banknote, Briefcase, ChevronDown, LayoutGrid, Megaphone, X, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { isPaidSalaryPeriod, isSalaryPeriod, SALARY_PERIODS } from "@/constants/salary";
+import { payCurrency } from "@/lib/jobs/jobs-params";
 import type { CategoryOption, CityOption, JobTypeOption } from "@/types/job";
 import { useJobsQuery } from "./JobsQueryProvider";
 import LocationChips from "./LocationChips";
 
 /**
  * Filter bar for the /jobs feed: location chips (`?location=`), job type
- * (`?type=`) and category (`?category=`) pickers, a removable chip for a
+ * (`?type=`), category (`?category=`) and pay (`?period=`, `?min_pay=`) pickers, a removable chip for a
  * campaign (`?campaign=`, set by the home page's campaign cards) and, once
  * anything is filtered, a way back to every role.
  */
@@ -33,7 +35,7 @@ export default function JobsFilters({
     <div className="flex flex-col gap-2 rounded-sm-card border border-line bg-white p-2 lg:flex-row lg:items-center">
       <LocationChips cities={cities} className="lg:flex-1" />
 
-      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
         {campaign && (
           <button
             type="button"
@@ -63,6 +65,7 @@ export default function JobsFilters({
           options={jobTypes}
           onChange={setType}
         />
+        <PayFilter />
 
         {hasFilters && (
           <button
@@ -79,6 +82,57 @@ export default function JobsFilters({
   );
 }
 
+/**
+ * Pay period picker and, once a paid period is chosen, a minimum amount in the
+ * filter currency (EUR unless the URL says otherwise). Committed on blur or Enter,
+ * not per keystroke.
+ */
+function PayFilter() {
+  const { period, setPeriod, minPay, setMinPay, currency } = useJobsQuery();
+  const t = useTranslations("jobs.filters");
+  const code = payCurrency({ currency });
+  const options = SALARY_PERIODS.map((slug) => ({ slug, name: t(`pay_periods.${slug}`) }));
+
+  function commit(input: HTMLInputElement) {
+    const amount = Math.floor(Number(input.value));
+    setMinPay(Number.isFinite(amount) ? amount : 0);
+  }
+
+  return (
+    <>
+      <FilterSelect
+        label={t("pay")}
+        allLabel={t("any_pay")}
+        icon={Banknote}
+        value={period}
+        options={options}
+        onChange={(value) => setPeriod(isSalaryPeriod(value) ? value : "")}
+        title={t("pay_hint")}
+      />
+      {isPaidSalaryPeriod(period) && (
+        <label className="relative min-w-0 flex-1 lg:flex-none" title={t("pay_hint")}>
+          <span className="sr-only">{t("min_pay", { currency: code })}</span>
+          <input
+            // Remount when the URL changes the value, so the box shows what is filtered.
+            key={minPay}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            defaultValue={minPay || ""}
+            placeholder={t("min_pay_placeholder", { currency: code })}
+            onBlur={(event) => commit(event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") commit(event.currentTarget);
+            }}
+            className="h-12 w-full rounded-full bg-gray-3 px-5 text-sm font-semibold text-ink outline-none transition-colors placeholder:text-gray-2 hover:text-primary-dark focus-visible:ring-2 focus-visible:ring-primary lg:w-36"
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
 /** Pill-shaped native select over `{ name, slug }` options; '' means "all". */
 function FilterSelect({
   label,
@@ -87,6 +141,7 @@ function FilterSelect({
   value,
   options,
   onChange,
+  title,
 }: {
   label: string;
   allLabel: string;
@@ -94,6 +149,8 @@ function FilterSelect({
   value: string;
   options: { name: string; slug: string }[];
   onChange: (slug: string) => void;
+  /** Tooltip, e.g. what the filter leaves out. */
+  title?: string;
 }) {
   // A slug from the URL with no published jobs isn't in the list; keep it
   // selectable so the picker shows what is actually being filtered.
@@ -103,7 +160,7 @@ function FilterSelect({
       : options;
 
   return (
-    <label className="relative min-w-0 flex-1 lg:flex-none">
+    <label className="relative min-w-0 flex-1 lg:flex-none" title={title}>
       <span className="sr-only">{label}</span>
       <Icon
         className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-gray-2"

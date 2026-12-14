@@ -8,9 +8,10 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import { matchTalent } from "@/lib/talent-pool/match-talent";
 import { getPublicTalent, type PublicTalentPage } from "@/lib/talent-pool/public-talent";
 import TalentMatchForm from "./TalentMatchForm";
+import RefreshWhilePending from "./RefreshWhilePending";
 import TalentProfileCard from "./TalentProfileCard";
 
-type Notice = "rate_limited" | "failed" | null;
+type Notice = "rate_limited" | "failed" | "pending" | null;
 
 /**
  * Ranked by the employer's search when there is one; otherwise newest first.
@@ -20,6 +21,7 @@ async function loadTalent(page: number, query: string | null): Promise<{ data: P
   if (!query) return { data: await getPublicTalent(page), notice: null };
   const matched = await matchTalent(query, page, await headers());
   if (matched.status === "ok") return { data: matched.result, notice: null };
+  if (matched.status === "pending") return { data: await getPublicTalent(page), notice: "pending" };
   return { data: await getPublicTalent(page), notice: matched.status };
 }
 
@@ -34,6 +36,7 @@ export default async function TalentPoolList({ page, query }: { page: number; qu
       <div className="container-site">
         <SectionHeader eyebrow={t("list_eyebrow")} title={t("list_title")} description={t("list_description")} align="center" />
         <TalentMatchForm query={query} />
+        <RefreshWhilePending pending={notice === "pending"} />
 
         {notice && (
           <p role="status" className="mb-8 text-center text-sm font-medium text-primary-dark">

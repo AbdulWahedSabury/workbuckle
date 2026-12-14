@@ -14,8 +14,8 @@ const SWEEP_CHANCE = 0.01;
  * them. `name` keeps limiters apart (the same key can be in several). Keys are
  * hashed, so no email or IP address is stored.
  *
- * If the database can't be reached the request is allowed and the error
- * logged: a rate limiter must not take the login or the forms down with it.
+ * If the database can't be reached the request is denied. A failed limiter
+ * must not silently disable brute-force and abuse controls.
  */
 export function createRateLimiter(name: string, limit: number, windowMs: number): RateLimiter {
   const windowSeconds = windowMs / 1000;
@@ -34,15 +34,16 @@ export function createRateLimiter(name: string, limit: number, windowMs: number)
       if (Math.random() < SWEEP_CHANCE) sweepExpired();
       return (rows[0]?.count ?? 0) <= limit;
     } catch (error) {
-      console.error(`Rate limiter "${name}" unavailable; allowing the request.`, error);
-      return true;
+      // Avoid logging the database error: drivers may include query context.
+      console.error(`Rate limiter "${name}" unavailable; rejecting the request.`);
+      return false;
     }
   };
 }
 
 function sweepExpired(): void {
-  prisma.$executeRaw`DELETE FROM "rate_limits" WHERE "reset_at" < now()`.catch((error: unknown) => {
-    console.error('Could not sweep expired rate limits.', error);
+  prisma.$executeRaw`DELETE FROM "rate_limits" WHERE "reset_at" < now()`.catch(() => {
+    console.error('Could not sweep expired rate limits.');
   });
 }
 

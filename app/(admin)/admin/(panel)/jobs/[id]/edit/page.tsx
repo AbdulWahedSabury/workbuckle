@@ -25,6 +25,10 @@ export default async function EditJobPage({ params }: PageProps<"/admin/jobs/[id
         initialJob={{
           title: job.title,
           salary: job.salary,
+          salaryMin: job.salaryMin?.toString() ?? "",
+          salaryMax: job.salaryMax?.toString() ?? "",
+          salaryCurrency: job.salaryCurrency ?? "",
+          salaryPeriod: job.salaryPeriod ?? "",
           experience: job.experience,
           totalPositions: String(job.totalPositions),
           clientId: job.clientId,

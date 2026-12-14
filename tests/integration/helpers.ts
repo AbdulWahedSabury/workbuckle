@@ -4,6 +4,22 @@ import { ACTIVE_APPLICATION_STATUSES } from '@/schemas/AdminSchemas';
 import { actAsClientUser, notifications, scheduledIndexing, sentMail, sentProfileEmails, testAuth } from '../setup/integration-mocks';
 
 const TABLES = [
+  'outbox_deliveries',
+  'outbox_events',
+  'public_match_requests',
+  'talent_search_requests',
+  'ai_matching_results',
+  'ai_matching_work',
+  'ai_matching_backfill',
+  'candidate_embeddings',
+  'job_embeddings',
+  'embedding_work',
+  'candidate_skills',
+  'job_skills',
+  'skill_aliases',
+  'skill_translations',
+  'skills',
+  'client_memberships',
   'application_events',
   'job_applications',
   'candidates',
@@ -27,7 +43,7 @@ export async function resetDatabase() {
   const admin = await prisma.user.create({
     data: { email: 'admin@test.local', name: 'Test Admin', role: 'ADMIN' },
   });
-  testAuth.user = { id: admin.id, email: admin.email, name: admin.name, role: 'ADMIN', clientId: null };
+  testAuth.user = { id: admin.id, email: admin.email, name: admin.name, role: 'ADMIN', memberships: [] };
   testAuth.canEdit = true;
   sentProfileEmails.length = 0;
   sentMail.length = 0;

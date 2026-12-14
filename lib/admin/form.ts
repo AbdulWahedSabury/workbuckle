@@ -33,6 +33,14 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+/** A write pointing at a missing row, or a delete blocked by rows that still reference it. */
+export function isForeignKeyViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2003'
+  );
+}
+
 export function isNotFound(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&

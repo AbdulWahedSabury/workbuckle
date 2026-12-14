@@ -1,11 +1,12 @@
 import 'server-only';
 
+import { randomBytes, randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { createAdminNotification } from '@/lib/admin/actions/notifications';
 import { formValues, isUniqueViolation } from '@/lib/admin/form';
 import { CAPTCHA_FIELD } from '@/lib/captcha/config';
 import { verifyCaptcha } from '@/lib/captcha/verify';
-import { InvalidCvFileError, cvFileHash, readCvFile, removeCv, uploadCv } from '@/lib/cv-storage';
+import { InvalidCvFileError, removeCv, uploadCv } from '@/lib/cv-storage';
 import { getPublishedJobSummaries } from '@/lib/jobs/public-jobs';
 import type { ApplicationErrorCode } from '@/lib/jobs/submit-application';
 import { prisma } from '@/lib/prisma';
@@ -14,16 +15,11 @@ import { getMaintenance } from '@/lib/site-settings';
 import { applicationSchema, cvFileSchema } from '@/schemas/AdminSchemas';
 import type { PublicJobSummary } from '@/types/job';
 import type { z } from 'zod';
-import { scheduleCandidateIndexing, scheduleTalentProfile } from './indexing';
-import { findStoredCvVector } from './cv-vectors';
-import { matchPercent, toVectorLiteral } from './vector';
+import { EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION, matchPercent, toVectorLiteral } from './vector';
+import { sha256Hex } from '@/lib/hashes';
+import { enqueueOutboxEvent } from '@/lib/outbox/worker';
 
-// The public Job Matching tool (Mavromatis site, POST /api/match): a visitor
-// sends their details and CV, joins the talent pool, and sees the published
-// jobs their CV is closest to. The embedding client and PDF reader load only when a CV
-// arrives, as in indexing.ts.
-const loadEmbedText = async () => (await import('./embed')).embedText;
-const loadCvTextFromBytes = async () => (await import('./cv-text')).cvTextFromBytes;
+// Request handlers only save a matching request. Extraction, parsing and model calls run in workers.
 
 /** Jobs returned to the visitor. */
 export const PUBLIC_MATCH_LIMIT = 5;
@@ -38,11 +34,10 @@ export type PublicJobMatch = PublicJobSummary & {
  * scanned PDF): the person is still saved, but there is nothing to match.
  */
 export type PublicMatchResult =
-  | { ok: true; readable: boolean; matches: PublicJobMatch[] }
+  | { ok: true; pending: true; readable: true; matches: []; requestToken: string }
   | { ok: false; code: ApplicationErrorCode; message: string };
 
 type MatchFields = z.infer<typeof applicationSchema>;
-type Cv = { ext: string; bytes: Buffer };
 
 // Same budget as job applications: each attempt can store a 10 MB file and runs the model.
 const allowMatch = createRateLimiter('job-matching', 10, 60 * 60 * 1000);
@@ -50,10 +45,8 @@ const allowMatch = createRateLimiter('job-matching', 10, 60 * 60 * 1000);
 const fail = (code: ApplicationErrorCode, message: string): PublicMatchResult => ({ ok: false, code, message });
 
 /**
- * Checks the form, reads and embeds the uploaded CV, saves the person (see
- * savePerson for who is saved), then ranks published jobs against the
- * uploaded CV. The results depend only on the uploaded file, so they reveal
- * nothing about any profile already behind the typed email.
+ * Checks the form, saves the CV, and returns a short-lived polling token. All
+ * extraction and embedding work is performed by the outbox worker.
  */
 export async function submitPublicMatch(
   formData: FormData,
@@ -78,65 +71,11 @@ export async function submitPublicMatch(
     return fail('captcha_failed', 'We could not verify that you are human. Please try again.');
   }
 
-  let cv: Cv;
-  try {
-    cv = await readCvFile(file.data);
-  } catch (error) {
-    if (error instanceof InvalidCvFileError) return fail('invalid_cv', error.message);
-    throw error;
-  }
-
-  const indexed = await readAndEmbed(cv);
-  const { text, vector } = indexed;
-  const saved = await savePerson(fields.data, file.data, indexed);
-  if (saved === 'upload_failed') return fail('upload_failed', 'We could not upload your CV. Please try again.');
-
-  const matches = vector ? await rankJobs(vector, locale) : [];
-  return { ok: true, readable: text !== null, matches };
+  const saved = await savePerson(fields.data, file.data, locale);
+  if (saved.kind === 'upload_failed') return fail('upload_failed', 'We could not upload your CV. Please try again.');
+  if (saved.kind === 'skipped') return fail('server_error', 'We could not create a new matching request for these details. Please contact Work Buckle.');
+  return { ok: true, pending: true, readable: true, matches: [], requestToken: saved.requestToken };
 }
-
-/**
- * The CV's text and vector. A failure in the reader or the model is logged and
- * treated as "no vector yet" (text kept when it was read), so the person is
- * still saved and the background indexing can retry.
- */
-async function readAndEmbed(cv: Cv): Promise<Indexed> {
-  const hash = cvFileHash(cv.bytes);
-  // The same file embedded before (a returning visitor, or a CV already sent with an application):
-  // its stored text and vector are reused, so OpenAI is not called again (./cv-vectors.ts).
-  const stored = await findStoredCvVector(hash);
-  if (stored) return { text: stored.text, vector: stored.vector, hash };
-
-  let text: string | null = null;
-  try {
-    text = await (await loadCvTextFromBytes())(cv.bytes, cv.ext);
-    const vector = text ? await (await loadEmbedText())(text) : null;
-    return { text, vector, hash };
-  } catch (error) {
-    console.error('Job matching: could not read or embed an uploaded CV.', error);
-    return { text, vector: null, hash, failed: true };
-  }
-}
-
-/** Published jobs with a position left, closest to `vector` first. */
-async function rankJobs(vector: number[], locale: string): Promise<PublicJobMatch[]> {
-  const literal = toVectorLiteral(vector);
-  const rows = await prisma.$queryRaw<{ id: string; similarity: number }[]>`
-    SELECT j.id, (1 - (j.embedding <=> ${literal}::vector))::float8 AS similarity
-    FROM "jobs" j
-    WHERE j.status = 'published'
-      AND j.embedding IS NOT NULL
-      AND j.filled_positions < j.total_positions
-    ORDER BY j.embedding <=> ${literal}::vector
-    LIMIT ${PUBLIC_MATCH_LIMIT}`;
-
-  const similarity = new Map(rows.map((row) => [row.id, row.similarity]));
-  const jobs = await getPublishedJobSummaries(rows.map((row) => row.id), locale);
-  return jobs.map((job) => ({ ...job, match: matchPercent(similarity.get(job.id) ?? 0) }));
-}
-
-/** hash: SHA-256 of the CV file, so the talent profile can reuse a cached extraction. */
-type Indexed = { text: string | null; vector: number[] | null; hash: string; failed?: true };
 
 /**
  * Saves a new person to the talent pool with this CV. As on
@@ -147,8 +86,8 @@ type Indexed = { text: string | null; vector: number[] | null; hash: string; fai
 async function savePerson(
   fields: MatchFields,
   file: File,
-  indexed: Indexed,
-): Promise<'saved' | 'skipped' | 'upload_failed'> {
+  locale: string,
+): Promise<{ kind: 'saved'; requestToken: string } | { kind: 'skipped' } | { kind: 'upload_failed' }> {
   const existing = await prisma.candidate.findUnique({
     where: { email: fields.email },
     select: { id: true, status: true, firstName: true, lastName: true, phone: true, cvUrl: true },
@@ -156,25 +95,68 @@ async function savePerson(
   const sameDetails = existing ? detailsMatch(existing, fields) : true;
   if (existing && (existing.status !== 'open' || existing.cvUrl || !sameDetails)) {
     await notifyExisting(existing.id, fields, sameDetails);
-    return 'skipped';
+    return { kind: 'skipped' };
   }
 
   let upload: { path: string; url: string };
   try {
     upload = await uploadCv(file);
   } catch (error) {
-    console.error('Job matching: CV upload failed.', error);
-    return 'upload_failed';
+    if (error instanceof InvalidCvFileError) return { kind: 'upload_failed' };
+    console.error('Job matching CV upload failed.');
+    return { kind: 'upload_failed' };
   }
 
   const personId = await storePerson(fields, upload, existing?.id ?? null);
   if (!personId) {
     await removeCv(upload.path);
-    return 'skipped';
+    return { kind: 'skipped' };
   }
-  await storeIndex(personId, upload.url, indexed);
+  const requestToken = randomBytes(32).toString('hex');
+  const tokenHash = sha256Hex(requestToken);
+  const requestId = randomUUID();
+  await prisma.$transaction(async (tx) => {
+    await tx.publicMatchRequest.create({
+      data: { id: requestId, candidateId: personId, tokenHash, locale, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+    });
+    await enqueueOutboxEvent(tx, 'public.match.process', requestId, { requestId, candidateId: personId, locale });
+  });
   await notifyNew(personId, fields);
-  return 'saved';
+  return { kind: 'saved', requestToken };
+}
+
+/** Durable worker handler for one public matching request. */
+export async function processPublicMatchRequest(requestId: string, candidateId: string): Promise<void> {
+  const request = await prisma.publicMatchRequest.findUnique({ where: { id: requestId } });
+  if (!request || request.candidateId !== candidateId || request.status === 'complete') return;
+  const [row] = await prisma.$queryRaw<{ vector: string | null; unreadable: boolean }[]>`
+    SELECT e.embedding::text AS vector, (c.embedded_at IS NOT NULL AND c.cv_text IS NULL) AS unreadable
+    FROM "candidates" c LEFT JOIN "candidate_embeddings" e ON e.candidate_id = c.id
+      AND e.model = ${EMBEDDING_MODEL} AND e.model_version = ${EMBEDDING_MODEL_VERSION} AND e.content_hash = c.cv_hash
+    WHERE c.id = ${candidateId}::uuid LIMIT 1`;
+  if (!row) return;
+  if (!row.vector && row.unreadable) {
+    await prisma.publicMatchRequest.updateMany({
+      where: { id: requestId, status: 'pending', expiresAt: { gt: new Date() } },
+      data: { status: 'complete', result: { readable: false, matches: [] } },
+    });
+    return;
+  }
+  if (!row.vector) throw new Error('Candidate embedding is not ready.');
+  const literal = toVectorLiteral(JSON.parse(row.vector) as number[]);
+  const ranked = await prisma.$queryRaw<{ id: string; similarity: number }[]>`
+    SELECT j.id::text AS id, (1 - (e.embedding <=> ${literal}::vector))::float8 AS similarity
+    FROM "job_embeddings" e JOIN "jobs" j ON j.id = e.job_id AND e.content_hash = j.embedding_hash
+    WHERE j.status = 'published' AND j.filled_positions < j.total_positions
+      AND e.model = ${EMBEDDING_MODEL} AND e.model_version = ${EMBEDDING_MODEL_VERSION}
+    ORDER BY e.embedding <=> ${literal}::vector LIMIT ${PUBLIC_MATCH_LIMIT}`;
+  const similarities = new Map(ranked.map((item) => [item.id, item.similarity]));
+  const jobs = await getPublishedJobSummaries(ranked.map((item) => item.id), request.locale);
+  const matches = jobs.map((job) => ({ ...job, match: matchPercent(similarities.get(job.id) ?? 0) }));
+  await prisma.publicMatchRequest.updateMany({
+    where: { id: requestId, status: 'pending', expiresAt: { gt: new Date() } },
+    data: { status: 'complete', result: { readable: true, matches } },
+  });
 }
 
 /** Creates the person, or gives an existing CV-less one this CV. Null if someone else saved that email first. */
@@ -203,24 +185,6 @@ async function storePerson(
   }
 }
 
-/**
- * Stores the text and vector computed for the visitor, so the person is
- * matched without a second run, then builds their anonymised talent pool
- * profile in the background. If reading or the model failed, background
- * indexing retries instead (and builds the profile itself).
- */
-async function storeIndex(personId: string, cvUrl: string, indexed: Indexed): Promise<void> {
-  if (indexed.failed) {
-    scheduleCandidateIndexing(personId);
-    return;
-  }
-  const literal = indexed.vector ? toVectorLiteral(indexed.vector) : null;
-  await prisma.$executeRaw`
-    UPDATE "candidates"
-    SET "cv_text" = ${indexed.text}, "cv_hash" = ${indexed.hash}, "embedding" = ${literal}::vector, "embedded_at" = now()
-    WHERE "id" = ${personId}::uuid AND "cv_url" = ${cvUrl}`;
-  if (indexed.text) scheduleTalentProfile(personId);
-}
 
 const sameText = (a: string, b: string) =>
   a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();

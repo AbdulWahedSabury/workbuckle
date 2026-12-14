@@ -12,6 +12,7 @@ import { cardClass, secondaryLinkClass } from "@/components/admin/styles";
 import { STATUS_BADGE } from "@/components/admin/tables/JobsTable";
 import { requireView, viewerCanEdit } from "@/lib/admin/auth";
 import { remainingPositions } from "@/lib/jobs/capacity";
+import { jobSalaryText } from "@/lib/jobs/salary-labels";
 import {
   getJobMatchDetail,
   getMatchedCandidates,
@@ -77,8 +78,9 @@ export default async function JobPage({ params }: PageProps<"/admin/jobs/[id]">)
               <Sparkles className="size-4 text-primary" aria-hidden="true" /> Matched candidates
             </h2>
             <p className="text-sm text-gray-2">
-              Available people in the talent pool, ranked by how closely their CV matches this job.
+              Available candidates are ranked using CV similarity, confirmed skills, experience evidence, and role relevance.
             </p>
+            <p className="text-xs text-gray-2">Scores are estimates for prioritizing human review. They are not hiring decisions.</p>
           </div>
           <Matches job={job} />
         </section>
@@ -100,7 +102,7 @@ function JobSummary({ job }: { job: JobMatchDetail }) {
           {job.filledPositions}/{job.totalPositions} filled · {remaining} remaining
         </Detail>
         <Detail label="Role">{job.position?.name ?? job.jobType.name}</Detail>
-        <Detail label="Salary">{job.salary}</Detail>
+        <Detail label="Salary">{jobSalaryText(job, "en")}</Detail>
       </dl>
     </section>
   );
@@ -132,6 +134,9 @@ async function Matches({ job }: { job: JobMatchDetail }) {
         {stats.pending > 0 && ` · ${stats.pending} waiting to be indexed`}
         {stats.unreadable > 0 && ` · ${stats.unreadable} couldn't be read (old .doc or scanned PDF)`}
       </p>
+      {matches.length > 0 && matches.every((candidate) => !candidate.aiScores) && (
+        <p className="text-xs text-gray-2">Composite scores are still being prepared; these candidates are temporarily ordered by semantic CV similarity.</p>
+      )}
       {matches.length ? (
         <MatchedCandidates jobId={job.id} candidates={matches} canAssign={canEdit} assignBlockedReason={blocked} />
       ) : (

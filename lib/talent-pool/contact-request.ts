@@ -1,18 +1,9 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { createAdminNotification } from '@/lib/admin/actions/notifications';
 import { prisma } from '@/lib/prisma';
 import type { TalentContactRequest } from '@/schemas/TalentContactRequestSchema';
-import mailer from '@/utils/mailer';
-
-/** Visitor input goes into the email's HTML, so it must not be able to inject markup. */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { enqueueOutboxEvent } from '@/lib/outbox/worker';
 
 const oneLine = (value: string): string => value.replace(/[\r\n\t]+/g, ' ').trim();
 
@@ -22,35 +13,17 @@ export async function isListedTalent(candidateId: string): Promise<boolean> {
   return count > 0;
 }
 
-function requestLines(request: TalentContactRequest, adminLink: string): string[] {
-  return [
-    `Request: ${request.title}`,
-    `From: ${request.name}`,
-    `Email: ${request.email}`,
-    `Phone: ${request.phone || 'not given'}`,
-    `Candidate: ${adminLink}`,
-  ];
-}
-
-async function emailTeam(request: TalentContactRequest, lines: string[]): Promise<boolean> {
-  const to = process.env.EMAIL_SENDER;
-  if (!to) return false;
-  const html = `<p><strong>New talent pool contact request</strong></p><p>${lines
-    .map(escapeHtml)
-    .join('<br>')}</p>`;
+async function queueTeamEmail(request: TalentContactRequest): Promise<boolean> {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_SENDER) return false;
   try {
-    await mailer.sendMail({
-      from: process.env.EMAIL_USER,
-      to,
-      replyTo: { name: oneLine(request.name), address: request.email },
-      subject: `Talent pool request: ${oneLine(request.title)}`,
-      text: ['NEW TALENT POOL CONTACT REQUEST', '', ...lines].join('\n'),
-      html,
-    });
+    const eventId = randomUUID();
+    await prisma.$transaction((tx) => enqueueOutboxEvent(tx, 'talent.contact.email', eventId, {
+      name: oneLine(request.name), email: request.email, phone: oneLine(request.phone || ''),
+      title: oneLine(request.title), candidateId: request.candidateId,
+    }));
     return true;
-  } catch (error) {
-    // Logged without visitor data; SMTP errors can include account details.
-    console.error('Talent contact email failed:', error instanceof Error ? error.message : 'Unknown error');
+  } catch {
+    console.error('Talent contact email could not be queued.');
     return false;
   }
 }
@@ -62,14 +35,19 @@ async function emailTeam(request: TalentContactRequest, lines: string[]): Promis
 export async function notifyTalentContactRequest(request: TalentContactRequest): Promise<boolean> {
   // The person's page; /admin/candidates/[id] takes an application id, not a person id.
   const adminLink = `/admin/people/${request.candidateId}`;
-  const lines = requestLines(request, adminLink);
+  const lines = [
+    `Request: ${request.title}`,
+    `From: ${request.name}`,
+    `Email: ${request.email}`,
+    `Phone: ${request.phone || 'not given'}`,
+  ];
   const [notification, emailed] = await Promise.all([
     createAdminNotification({
       title: oneLine(`Contact request: ${request.title}`).slice(0, 200),
       message: lines.slice(0, 4).join('\n'),
       link: adminLink,
     }),
-    emailTeam(request, lines),
+    queueTeamEmail(request),
   ]);
   return notification !== null || emailed;
 }

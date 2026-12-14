@@ -3,7 +3,7 @@ import { CV_BUCKET, cvObjectPath } from '@/lib/cv-storage';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
-import { Role } from '@/lib/generated/prisma/enums';
+import { CLIENT_LOGINS } from '@/lib/admin/scope';
 import { clientRecipients } from '@/lib/admin/client-recipients';
 import mailer from '@/utils/mailer';
 
@@ -132,8 +132,8 @@ async function panelOrigin(): Promise<string> {
 async function loadCvOrNull(application: { cvPath: string | null; cvUrl: string }) {
   try {
     return await loadCv(application);
-  } catch (error) {
-    console.error('Candidate CV could not be attached to the profile email:', error);
+  } catch {
+    console.error('Candidate CV attachment could not be loaded from storage.');
     return null;
   }
 }
@@ -143,23 +143,33 @@ async function loadApplication(applicationId: string) {
     where: { id: applicationId },
     include: {
       candidate: { select: { firstName: true, lastName: true } },
-      job: { include: { client: { include: { users: { where: { role: Role.EMPLOYER }, select: { email: true } } } } } },
+      job: {
+        include: {
+          client: {
+            include: {
+              // Oldest login first, so the recipient order is stable.
+              memberships: { ...CLIENT_LOGINS, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { user: { select: { email: true } } } },
+            },
+          },
+        },
+      },
     },
   });
 }
 
 /**
  * Sends an application's candidate profile to its client once: to the client's
- * own logins (Client users), or to the client's email when it has none.
+ * own logins (EMPLOYER members), or to the client's email when it has none.
  * Callers must enforce admin access.
  */
-export async function sendCandidateProfileEmail(applicationId: string): Promise<ProfileEmailResult> {
+export async function sendCandidateProfileEmail(applicationId: string, outboxEventId?: string): Promise<ProfileEmailResult> {
   const application = await loadApplication(applicationId);
   if (!application) return { error: 'This application no longer exists.' };
   if (application.clientProfileEmailSentAt) return {};
   if (application.status !== 'submitted') return { error: 'Set the application status to submitted first.' };
   const { client } = application.job;
-  const recipients = clientRecipients(client);
+  const logins = client.memberships.map((m) => m.user);
+  const recipients = clientRecipients({ email: client.email, users: logins });
   if (!recipients.length) return { error: 'Add a client login or an email address to this job’s client before sending.' };
   const screeningNotes = application.screeningNotes;
   if (!screeningNotes?.trim()) return { error: 'Add pre-screening interview notes before sending.' };
@@ -168,7 +178,7 @@ export async function sendCandidateProfileEmail(applicationId: string): Promise<
 
   const candidateName = `${application.candidate.firstName} ${application.candidate.lastName}`;
   const cv = await loadCvOrNull(application);
-  const portalUrl = client.users.length ? `${await panelOrigin()}/admin/candidates/${application.id}` : null;
+  const portalUrl = logins.length ? `${await panelOrigin()}/admin/candidates/${application.id}` : null;
   const email = makeEmail({
     candidateName,
     jobTitle: application.job.title,
@@ -181,6 +191,7 @@ export async function sendCandidateProfileEmail(applicationId: string): Promise<
 
   try {
     await mailer.sendMail({
+      ...(outboxEventId ? { messageId: `<workbuckle-${outboxEventId}@workbuckle.com>` } : {}),
       from: { name: 'Work Buckle', address: fromEmail },
       to: recipients,
       replyTo: { name: 'Demetris Vassilakkas | Work Buckle', address: SIGNATURE_EMAIL },
@@ -192,8 +203,8 @@ export async function sendCandidateProfileEmail(applicationId: string): Promise<
         { filename: `${safeFileName}-pre-screening-notes.txt`, content: email.notesAttachment, contentType: 'text/plain; charset=utf-8' },
       ],
     });
-  } catch (error) {
-    console.error('Selected candidate profile email failed:', error);
+  } catch {
+    console.error('Selected candidate profile email delivery failed.');
     return { error: 'The status was updated, but the email could not be sent. You can retry from the candidate profile.' };
   }
 

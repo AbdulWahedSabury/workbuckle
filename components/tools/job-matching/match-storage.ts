@@ -16,6 +16,9 @@ import type { PublicJobMatch } from "@/lib/matching/public-match";
 export interface SavedMatches {
   readable: boolean;
   matches: PublicJobMatch[];
+  pending: boolean;
+  failed: boolean;
+  requestToken?: string;
   /** Ids of the matched jobs the visitor has applied for from this page. */
   applied: string[];
 }
@@ -44,7 +47,14 @@ function parse(raw: string | null): SavedMatches | null {
     const applied = Array.isArray(data.applied)
       ? data.applied.filter((id): id is string => typeof id === "string")
       : [];
-    return { readable: data.readable, matches: data.matches, applied };
+    return {
+      readable: data.readable,
+      matches: data.matches,
+      applied,
+      pending: data.pending === true && typeof data.requestToken === 'string',
+      failed: data.failed === true,
+      ...(typeof data.requestToken === 'string' ? { requestToken: data.requestToken } : {}),
+    };
   } catch {
     return null;
   }
@@ -74,8 +84,14 @@ function write(raw: string | null): void {
 }
 
 /** Keeps these results for the next visit to the page. */
-export function saveMatches({ readable, matches }: Omit<SavedMatches, "applied">): void {
-  write(JSON.stringify({ savedAt: Date.now(), readable, matches, applied: [] }));
+export function saveMatches({ readable, matches, pending = false, failed = false, requestToken }: {
+  readable: boolean;
+  matches: PublicJobMatch[];
+  pending?: boolean;
+  failed?: boolean;
+  requestToken?: string;
+}): void {
+  write(JSON.stringify({ savedAt: Date.now(), readable, matches, pending, failed, requestToken, applied: [] }));
 }
 
 /** Marks a matched job as applied for, so its card says so after a refresh too. */

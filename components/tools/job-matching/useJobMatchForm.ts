@@ -96,7 +96,7 @@ export function useJobMatchForm() {
         }
         const { resume, ...details } = form;
         if (resume) await saveApplicant({ ...details, cv: resume });
-        saveMatches({ readable: result.readable, matches: result.matches });
+        saveMatches({ readable: result.readable, matches: result.matches, pending: result.pending, requestToken: result.requestToken });
         setForm(EMPTY_FORM);
         setConsent(false);
       } catch {

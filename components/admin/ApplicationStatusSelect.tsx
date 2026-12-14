@@ -25,7 +25,7 @@ export default function ApplicationStatusSelect({
   const [pending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const requestInFlight = useRef(false);
-  if (status === "hired") return null;
+  if (status === "hired" || status === "cancelled") return null;
   const isManual = (MANUAL_APPLICATION_STATUSES as readonly string[]).includes(status);
 
   const applyStatus = (next: string) => {

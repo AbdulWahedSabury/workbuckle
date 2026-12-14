@@ -66,6 +66,17 @@ export default function MatchedCandidates({
               </a>
             </div>
             {c.preview && <p className="mt-2 text-sm leading-relaxed text-gray-2">{c.preview}</p>}
+            {c.aiScores && (
+              <p className="mt-2 text-xs text-gray-2">
+                Skills {c.aiScores.skills}% · Experience {c.aiScores.experience}% · Semantic {c.aiScores.semantic}%
+              </p>
+            )}
+            {c.aiReasons && (c.aiReasons.matchedRequired.length > 0 || c.aiReasons.missingRequired.length > 0) && (
+              <p className="mt-1 text-xs text-gray-2">
+                Required skills: {c.aiReasons.matchedRequired.length ? `matched ${c.aiReasons.matchedRequired.join(", ")}` : "none matched"}
+                {c.aiReasons.missingRequired.length > 0 && ` · missing ${c.aiReasons.missingRequired.join(", ")}`}
+              </p>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:pt-0.5">

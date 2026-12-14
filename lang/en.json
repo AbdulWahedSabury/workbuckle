@@ -665,6 +665,7 @@
         "clear": "Clear search",
         "no_results": "No matching profiles yet. Try describing the role differently.",
         "rate_limited": "Too many searches from your network. Showing the newest profiles instead; please try again later.",
+        "pending": "Preparing semantic matches in the background. This page will update shortly.",
         "failed": "Matching is unavailable right now. Showing the newest profiles instead.",
         "badge_label": "{match}% match",
         "badge_title": "How closely this CV matches your search"
@@ -699,7 +700,7 @@
       "form_heading": "Your details & CV",
       "consent": "I agree to Work Buckle keeping my CV and contact details in its talent pool to match me with jobs and contact me about them. My CV is read automatically, and employers may see an anonymised version of my profile without my name or contact details. See the <privacy>Privacy Policy</privacy>.",
       "submit": "Find my matches",
-      "submitting": "Reading your CV and matching it, this can take up to a minute...",
+      "submitting": "Saving your CV and preparing your matches...",
       "results": {
         "title": "You're in our talent pool",
         "saved": "Our team may contact you about these or other jobs.",
@@ -708,6 +709,8 @@
         "score_note": "The match score compares your CV with each job description. Use it to rank the jobs, not as a guarantee.",
         "none": "There is no open job close to your CV right now. We keep your profile and will contact you when one fits.",
         "unreadable": "We saved your CV, but we could not read its text, so we can't match it automatically. Try a text-based PDF or DOCX file, or browse all jobs.",
+        "pending": "Your CV is saved. We are preparing your job matches in the background; this page will update when they are ready.",
+        "failed": "We saved your CV, but matching could not be completed. Our team can still review your profile.",
         "browse_all": "Browse all jobs",
         "start_over": "Match another CV",
         "best_match": "Best match",
@@ -860,7 +863,7 @@
     },
     "empty": {
       "filtered_title": "No roles match your filters",
-      "filtered_body": "Try another city, category or job type, or clear the filters to see every open role.",
+      "filtered_body": "Try another city, category, job type or pay, or clear the filters to see every open role.",
       "title": "No open roles right now",
       "body": "New positions are added regularly. Check back soon.",
       "clear": "Clear filters"
@@ -875,7 +878,33 @@
       "all_job_types": "All job types",
       "clear": "Clear",
       "location": "Filter by location",
-      "all_locations": "All"
+      "all_locations": "All",
+      "pay": "Pay",
+      "any_pay": "Any pay",
+      "pay_periods": {
+        "hour": "Per hour",
+        "day": "Per day",
+        "week": "Per week",
+        "month": "Per month",
+        "year": "Per year",
+        "negotiable": "Negotiable"
+      },
+      "min_pay": "Minimum pay in {currency}",
+      "min_pay_placeholder": "Min. {currency}",
+      "pay_hint": "Only roles that list their pay are included."
+    },
+    "salary": {
+      "negotiable": "Negotiable",
+      "range": "{min} – {max}",
+      "from": "From {amount}",
+      "up_to": "Up to {amount}",
+      "per": {
+        "hour": "/ hour",
+        "day": "/ day",
+        "week": "/ week",
+        "month": "/ month",
+        "year": "/ year"
+      }
     },
     "loading": {
       "title": "Fetching available roles...",

@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
+import { EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION } from './vector';
 
 // Reuses an embedding already stored for the same CV file (same SHA-256), so a file that was
 // embedded once is never sent to OpenAI again: a returning visitor on Job Matching, the same CV
@@ -18,8 +19,11 @@ export interface StoredCvVector {
 /** The text and vector of any person whose CV is this file, or null when it was never embedded. */
 export async function findStoredCvVector(fileHash: string): Promise<StoredCvVector | null> {
   const rows = await prisma.$queryRaw<{ cv_text: string; embedding: string }[]>`
-    SELECT "cv_text", "embedding"::text AS "embedding" FROM "candidates"
-    WHERE "cv_hash" = ${fileHash} AND "embedding" IS NOT NULL AND "cv_text" IS NOT NULL
+    SELECT c."cv_text", e."embedding"::text AS "embedding"
+    FROM "candidates" c JOIN "candidate_embeddings" e ON e."candidate_id" = c."id"
+    WHERE c."cv_hash" = ${fileHash} AND e."content_hash" = ${fileHash}
+      AND e."model" = ${EMBEDDING_MODEL} AND e."model_version" = ${EMBEDDING_MODEL_VERSION}
+      AND c."cv_text" IS NOT NULL
     LIMIT 1`;
   const row = rows[0];
   if (!row) return null;

@@ -11,7 +11,6 @@ import { parseTranslations, type ParsedTranslations } from '@/lib/admin/translat
 import { cvObjectPath } from '@/lib/cv-storage';
 import { removeCvsIfUnused } from '@/lib/admin/cv-files';
 import { givePositionToApplicants } from '@/lib/admin/positions';
-import { scheduleJobIndexing } from '@/lib/matching/indexing';
 import { sanitizeRichText } from '@/lib/rich-text';
 import { isUuid } from '@/lib/utils';
 import {
@@ -19,6 +18,7 @@ import {
   JOB_RICH_TEXT_FIELDS,
   jobSchema,
   jobTranslationSchema,
+  newJobSchema,
 } from '@/schemas/AdminSchemas';
 import type { z } from 'zod';
 
@@ -34,7 +34,8 @@ function revalidateJobs() {
   revalidatePath('/admin/campaigns');
 }
 
-function parse(formData: FormData) {
+/** New jobs must have a structured salary; edits may keep relying on the legacy text. */
+function parse(formData: FormData, schema: typeof jobSchema | typeof newJobSchema) {
   const values = formValues(formData);
   // Sanitize before validating, so markup that's stripped (e.g. a lone
   // <script>) can't satisfy the "required" check.
@@ -44,7 +45,7 @@ function parse(formData: FormData) {
   }
   return {
     values,
-    result: jobSchema.safeParse(input),
+    result: schema.safeParse(input),
     translations: parseTranslations(jobTranslationSchema, values, normalizeTranslation),
   };
 }
@@ -121,18 +122,17 @@ export async function createJob(
 ): Promise<ActionState> {
   await requireAdmin();
 
-  const { values, result, translations } = parse(formData);
+  const { values, result, translations } = parse(formData, newJobSchema);
   if (!result.success || !translations.success) return invalidForm(values, result, translations);
 
   const errors = await missingRelations(result.data);
   if (errors) return { message: FIX_FIELDS_MESSAGE, errors, values };
 
-  const job = await prisma.job.create({
+  await prisma.job.create({
     data: { ...result.data, translations: { create: translations.rows } },
     select: { id: true },
   });
 
-  scheduleJobIndexing(job.id);
   revalidateJobs();
   await setFlash(createdJobMessage(result.data));
   redirect(LIST_PATH);
@@ -145,7 +145,7 @@ export async function updateJob(
 ): Promise<ActionState> {
   await requireAdmin();
 
-  const { values, result, translations } = parse(formData);
+  const { values, result, translations } = parse(formData, jobSchema);
   if (!result.success || !translations.success) return invalidForm(values, result, translations);
 
   const errors = await missingRelations(result.data);
@@ -153,6 +153,21 @@ export async function updateJob(
 
   const capacity = await capacityErrors(id, result.data);
   if (capacity) return { message: FIX_FIELDS_MESSAGE, errors: capacity, values };
+
+  const previous = await prisma.job.findUnique({
+    where: { id },
+    select: { title: true, experience: true, requirements: true, responsibilities: true, description: true, positionId: true, jobTypeId: true, jobCategoryId: true },
+  });
+  if (!previous) return { message: 'This job changed while you were editing. Refresh and try again.', values };
+  const embeddingSourceChanged =
+    previous.title !== result.data.title ||
+    previous.experience !== result.data.experience ||
+    previous.requirements !== result.data.requirements ||
+    previous.responsibilities !== result.data.responsibilities ||
+    previous.description !== result.data.description ||
+    previous.positionId !== result.data.positionId ||
+    previous.jobTypeId !== result.data.jobTypeId ||
+    previous.jobCategoryId !== result.data.jobCategoryId;
 
   try {
     await prisma.$transaction([
@@ -164,7 +179,9 @@ export async function updateJob(
             ? { lt: result.data.totalPositions }
             : { lte: result.data.totalPositions },
         },
-        data: result.data,
+        // Clear the source marker in the same write when embedding inputs change.
+        // Match queries then exclude the old vector until background indexing finishes.
+        data: { ...result.data, ...(embeddingSourceChanged ? { embeddingHash: null } : {}) },
       }),
       ...translations.rows.map(({ locale, ...text }) =>
         prisma.jobTranslation.upsert({
@@ -188,7 +205,6 @@ export async function updateJob(
     throw error;
   }
 
-  scheduleJobIndexing(id);
   revalidateJobs();
   await setFlash(`Job "${result.data.title}" updated.`);
   redirect(LIST_PATH);

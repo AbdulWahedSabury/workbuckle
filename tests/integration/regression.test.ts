@@ -9,7 +9,7 @@ import { hireCandidate } from '@/lib/admin/actions/hiring';
 import { listApplications, listJobs } from '@/lib/admin/queries';
 import { DEFAULT_PAGE_SIZE } from '@/lib/admin/list-params';
 import { submitPublicApplication } from '@/lib/jobs/submit-application';
-import { RedirectSignal, sentProfileEmails } from '../setup/integration-mocks';
+import { RedirectSignal } from '../setup/integration-mocks';
 import {
   applyForm,
   assertInvariants,
@@ -29,6 +29,11 @@ function jobForm(f: Fixtures, overrides: Record<string, string> = {}) {
   const values: Record<string, string> = {
     title: 'Receptionist',
     salary: '€1,300',
+    // New jobs need a structured salary (newJobSchema); the text stays optional.
+    salaryMin: '1300',
+    salaryMax: '',
+    salaryCurrency: 'EUR',
+    salaryPeriod: 'month',
     experience: '1 year',
     totalPositions: '3',
     clientId: f.client.id,
@@ -169,7 +174,7 @@ describe('candidates and applications', () => {
     expect(state !== 'redirected' && state.errors?.jobId?.[0]).toMatch(/already applied/);
   });
 
-  it('admin add as submitted needs screening notes and a client email, then emails the client once', async () => {
+  it('admin add as submitted needs screening notes and a client email, then queues the client email', async () => {
     const f = await createJobFixtures();
     const job = await createJob(f, 1);
     const form = applyForm('sub@candidate.test');
@@ -180,7 +185,7 @@ describe('candidates and applications', () => {
 
     form.set('screeningNotes', 'Interviewed by phone.');
     expect(await run(() => createCandidateAction({}, form))).toBe('redirected');
-    expect(sentProfileEmails).toHaveLength(1);
+    expect(await prisma.outboxEvent.count({ where: { eventType: 'application.profile-email' } })).toBe(1);
   });
 
   it('public apply: pending application; double submit is idempotent; public form never overwrites details', async () => {
@@ -194,6 +199,10 @@ describe('candidates and applications', () => {
     const person = await prisma.candidate.findUniqueOrThrow({ where: { email: 'pub@candidate.test' }, include: { applications: true } });
     expect(person.firstName).toBe('Real');
     expect(person.applications.map((a) => a.status)).toEqual(['pending', 'pending']);
+    expect(person.applications.map((a) => [a.legacyFirstName, a.legacyLastName, a.legacyEmail])).toEqual([
+      ['Real', 'Public', 'pub@candidate.test'],
+      ['Real', 'Public', 'pub@candidate.test'],
+    ]);
   });
 
   it('public apply refuses closed and unknown jobs', async () => {
@@ -215,7 +224,7 @@ describe('candidates and applications', () => {
     expect((await updateApplicationStatus(app.id, 'submitted')).error).toMatch(/client before submitting/);
     await prisma.client.update({ where: { id: f.client.id }, data: { email: 'hr@employer.test' } });
     expect(await updateApplicationStatus(app.id, 'submitted')).toEqual({});
-    expect(sentProfileEmails).toEqual([app.id]);
+    expect(await prisma.outboxEvent.count({ where: { eventType: 'application.profile-email', aggregateId: app.id } })).toBe(1);
   });
 
   it('hired and cancelled cannot be set from the status menu', async () => {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
+import { CLIENT_LOGINS } from '@/lib/admin/scope';
 import { setFlash } from '@/lib/admin/flash-server';
 import type { ActionState, DeleteResult } from '@/lib/admin/action-state';
 import { FIX_FIELDS_MESSAGE, formValues, isUniqueViolation, validationError } from '@/lib/admin/form';
@@ -13,11 +14,10 @@ import { removeUnusedCachedProfiles } from '@/lib/talent-pool/extraction-cache';
 import { markSubmitted, reachesEmployer } from '@/lib/admin/submission';
 import { givePositionOfJob } from '@/lib/admin/positions';
 import { assignToJobSchema, candidateManualStatusSchema, candidateSchema, cvFileSchema } from '@/schemas/AdminSchemas';
-import { sendCandidateProfileEmail } from '@/lib/admin/candidate-profile-email';
 import { isUuid } from '@/lib/utils';
 import { remainingPositions } from '@/lib/jobs/capacity';
-import { scheduleCandidateIndexing } from '@/lib/matching/indexing';
 import type { z } from 'zod';
+import { enqueueOutboxEvent } from '@/lib/outbox/worker';
 
 const LIST_PATH = '/admin/candidates';
 const PEOPLE_PATH = '/admin/people';
@@ -49,7 +49,7 @@ async function addBlockers(data: CandidateInput): Promise<ActionState['errors']>
     jobId
       ? prisma.job.findUnique({
           where: { id: jobId },
-          select: { client: { select: { email: true, _count: { select: { users: { where: { role: 'EMPLOYER' } } } } } } },
+          select: { client: { select: { email: true, _count: { select: { memberships: CLIENT_LOGINS } } } } },
         })
       : null,
     prisma.candidate.findUnique({
@@ -63,7 +63,7 @@ async function addBlockers(data: CandidateInput): Promise<ActionState['errors']>
   const blocked = personBlocker(person);
   if (blocked) return { email: [blocked] };
   if (person?.applications.length) return { jobId: ['This candidate has already applied for this job.'] };
-  if (data.status === 'submitted' && !job.client.email && !job.client._count.users) {
+  if (data.status === 'submitted' && !job.client.email && !job.client._count.memberships) {
     return { jobId: ['Add a client login (Users) or an email address to this job’s client before submitting a candidate.'] };
   }
   if (data.status === 'submitted' && !data.screeningNotes?.trim()) {
@@ -85,12 +85,28 @@ async function saveCandidate(data: CandidateInput, cv: Cv, actorId: string) {
     });
     if (!jobId) return { personId: person.id, applicationId: null };
     const app = await tx.jobApplication.create({
-      data: { candidateId: person.id, jobId, status, coverLetter, screeningNotes, cvUrl: cv.url, cvPath: cv.path },
+      data: {
+        candidateId: person.id,
+        jobId,
+        status,
+        coverLetter,
+        screeningNotes,
+        cvUrl: cv.url,
+        cvPath: cv.path,
+        legacyFirstName: firstName,
+        legacyLastName: lastName,
+        legacyPhone: phone,
+        legacyEmail: email,
+        legacyLinkedin: linkedin,
+      },
       select: { id: true },
     });
     await tx.applicationEvent.create({ data: { applicationId: app.id, field: 'status', toValue: status, actorId } });
     if (reachesEmployer(status)) await markSubmitted(tx, app.id);
     await givePositionOfJob(tx, person.id, jobId);
+    if (status === 'submitted') {
+      await enqueueOutboxEvent(tx, 'application.profile-email', app.id, { applicationId: app.id });
+    }
     return { personId: person.id, applicationId: app.id };
   });
 }
@@ -100,7 +116,7 @@ async function uploadOrError(file: File, values: Record<string, string>): Promis
     return await uploadCv(file);
   } catch (error) {
     if (error instanceof InvalidCvFileError) return { errors: { cv: [error.message] }, values };
-    console.error('Supabase Storage CV upload failed:', error);
+    console.error('Supabase Storage CV upload failed.');
     return { message: 'Could not upload the CV. Please try again.', values };
   }
 }
@@ -134,7 +150,6 @@ export async function createCandidate(_prev: ActionState, formData: FormData): P
     throw error;
   }
 
-  scheduleCandidateIndexing(saved.personId);
   revalidateCandidateViews();
   const name = `${result.data.firstName} ${result.data.lastName}`;
   if (!saved.applicationId) {
@@ -142,15 +157,8 @@ export async function createCandidate(_prev: ActionState, formData: FormData): P
     redirect(`${PEOPLE_PATH}/${saved.personId}`);
   }
   if (result.data.status === 'submitted') {
-    const email = await sendCandidateProfileEmail(saved.applicationId);
-    if (email.error) {
-      await setFlash(email.error);
-      redirect(`${LIST_PATH}/${saved.applicationId}`);
-    }
-    if (email.notice) {
-      await setFlash(`Candidate ${name} added. ${email.notice}`);
-      redirect(LIST_PATH);
-    }
+    await setFlash(`Candidate ${name} added. The client profile email has been queued.`);
+    redirect(`${LIST_PATH}/${saved.applicationId}`);
   }
   await setFlash(`Candidate ${name} added.`);
   redirect(LIST_PATH);
@@ -168,7 +176,17 @@ async function createAssignment(candidateId: string, jobId: string, status: Assi
   const [person, job] = await Promise.all([
     prisma.candidate.findUnique({
       where: { id: candidateId },
-      select: { status: true, cvUrl: true, cvPath: true, applications: { where: { jobId }, select: { id: true } } },
+      select: {
+        status: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        email: true,
+        linkedin: true,
+        cvUrl: true,
+        cvPath: true,
+        applications: { where: { jobId }, select: { id: true } },
+      },
     }),
     prisma.job.findUnique({ where: { id: jobId }, select: { status: true, totalPositions: true, filledPositions: true } }),
   ]);
@@ -184,7 +202,18 @@ async function createAssignment(candidateId: string, jobId: string, status: Assi
   try {
     const applicationId = await prisma.$transaction(async (tx) => {
       const app = await tx.jobApplication.create({
-        data: { candidateId, jobId, status, cvUrl, cvPath: person.cvPath },
+        data: {
+          candidateId,
+          jobId,
+          status,
+          cvUrl,
+          cvPath: person.cvPath,
+          legacyFirstName: person.firstName,
+          legacyLastName: person.lastName,
+          legacyPhone: person.phone,
+          legacyEmail: person.email,
+          legacyLinkedin: person.linkedin,
+        },
         select: { id: true },
       });
       await tx.applicationEvent.create({ data: { applicationId: app.id, field: 'status', toValue: status, actorId } });

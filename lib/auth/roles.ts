@@ -42,8 +42,8 @@ const ALL_SECTIONS: readonly AdminSection[] = [
 const VIEWABLE: Partial<Record<Role, readonly AdminSection[]>> = {
   [Role.ADMIN]: ALL_SECTIONS,
   [Role.VIEWER]: ALL_SECTIONS.filter((s) => s !== 'users'),
-  // Scoped to their own client in lib/admin/scope.ts: its jobs, and only the
-  // applications an admin has submitted to it.
+  // Scoped to the clients they are a member of (client_memberships, lib/admin/scope.ts):
+  // those clients' jobs, and only the applications an admin has submitted to them.
   [Role.EMPLOYER]: ['dashboard', 'jobs', 'candidates'],
 };
 

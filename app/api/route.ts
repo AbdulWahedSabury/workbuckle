@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import {
   ELAPSED_FIELD,
   HONEYPOT_FIELD,
@@ -9,8 +10,9 @@ import {
 import { CAPTCHA_FIELD } from "@/lib/captcha/config";
 import { verifyCaptcha } from "@/lib/captcha/verify";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
+import { prisma } from "@/lib/prisma";
+import { enqueueOutboxEvent } from "@/lib/outbox/worker";
 import { getCorsHeaders } from "@/utils/cors";
-import mailer from "@/utils/mailer";
 
 const allowContactMessage = createRateLimiter("contact-message", 5, 15 * 60 * 1000);
 
@@ -133,7 +135,7 @@ export async function OPTIONS(req: Request) {
   return new Response(null, { status: 204, headers });
 }
 
-/** Contact form submission: validates the fields and emails them to EMAIL_SENDER. */
+/** Contact form submission: validates and durably queues its email notification. */
 export async function POST(req: Request) {
   const headers = getCorsHeaders(req.headers.get("origin"));
 
@@ -214,22 +216,23 @@ export async function POST(req: Request) {
   });
   const safeSubjectName = emailContent.name.replace(/[\r\n\t]+/g, " ").trim();
 
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_SENDER) {
+    return NextResponse.json(
+      { success: false, message: "Email service is unavailable" },
+      { status: 500, headers },
+    );
+  }
   try {
-    await mailer.sendMail({
-      from: process.env.EMAIL_USER,
-      to: process.env.EMAIL_SENDER,
+    const eventId = randomUUID();
+    await prisma.$transaction((tx) => enqueueOutboxEvent(tx, 'contact.email.send', eventId, {
       replyTo: { name: safeSubjectName, address: email },
       subject: `New contact message from ${safeSubjectName}`,
       html: emailContent.html,
       text: emailContent.text,
-    });
-    return NextResponse.json({ success: true, message: "Message sent successfully" }, { headers });
-  } catch (error) {
-    // Logged server-side only: SMTP errors can include host and account details.
-    console.error("Contact form email failed:", error);
-    return NextResponse.json(
-      { success: false, message: "Failed to send message" },
-      { status: 500, headers },
-    );
+    }));
+    return NextResponse.json({ success: true, message: "Message queued successfully" }, { headers });
+  } catch {
+    console.error("Contact form email could not be queued.");
+    return NextResponse.json({ success: false, message: "Failed to send message" }, { status: 500, headers });
   }
 }

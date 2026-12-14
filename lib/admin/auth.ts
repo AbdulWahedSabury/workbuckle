@@ -3,28 +3,23 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { ADMIN_LOGIN_PATH } from '@/auth.config';
-import { canEdit, canView, isPanelRole, type AdminSection } from '@/lib/auth/roles';
-import { prisma } from '@/lib/prisma';
+import { canEdit, canView, type AdminSection } from '@/lib/auth/roles';
+import { loadPanelUser, type PanelUser } from '@/lib/admin/panel-user';
+
+export type { PanelUser };
 
 /**
  * The signed-in panel user (any role that may open /admin), or null. Reads
- * the role from the database rather than trusting the JWT, so role changes
- * and removals take effect immediately instead of when the token expires.
- * Cached per request.
+ * the role and client memberships from the database rather than trusting the
+ * JWT, so role and membership changes and removals take effect immediately
+ * instead of when the token expires. Cached per request.
  */
-export const getPanelUser = cache(async () => {
+export const getPanelUser = cache(async (): Promise<PanelUser | null> => {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, email: true, name: true, role: true, clientId: true },
-  });
-  return user && isPanelRole(user.role) ? user : null;
+  return loadPanelUser(userId);
 });
-
-export type PanelUser = NonNullable<Awaited<ReturnType<typeof getPanelUser>>>;
 
 /** Signed in with panel access, else to the login page. */
 export async function requirePanelUser(): Promise<PanelUser> {
