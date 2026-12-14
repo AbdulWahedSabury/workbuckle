@@ -20,6 +20,7 @@ import {
   requestHeaders,
   resetDatabase,
   status,
+  PROFILE_EMAIL_QUEUED,
 } from './helpers';
 
 type Fixtures = Awaited<ReturnType<typeof createJobFixtures>>;
@@ -223,7 +224,7 @@ describe('candidates and applications', () => {
     await prisma.jobApplication.update({ where: { id: app.id }, data: { screeningNotes: 'ok' } });
     expect((await updateApplicationStatus(app.id, 'submitted')).error).toMatch(/client before submitting/);
     await prisma.client.update({ where: { id: f.client.id }, data: { email: 'hr@employer.test' } });
-    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual({});
+    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual(PROFILE_EMAIL_QUEUED);
     expect(await prisma.outboxEvent.count({ where: { eventType: 'application.profile-email', aggregateId: app.id } })).toBe(1);
   });
 

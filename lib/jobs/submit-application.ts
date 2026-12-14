@@ -206,7 +206,7 @@ async function saveApplication(
       where: { email: fields.email },
       create: { ...personDetails, cvUrl: cv.url, cvPath: cv.path },
       update: {},
-      select: { id: true },
+      select: { id: true, firstName: true, lastName: true, phone: true, email: true, linkedin: true },
     });
     // A returning applicant keeps their saved CV; one without a CV gets this one, unless the details didn't match.
     if (fillMissingCv) {
@@ -220,11 +220,13 @@ async function saveApplication(
         coverLetter,
         cvUrl: cv.url,
         cvPath: cv.path,
-        legacyFirstName: fields.firstName,
-        legacyLastName: fields.lastName,
-        legacyPhone: fields.phone,
-        legacyEmail: fields.email,
-        legacyLinkedin: fields.linkedin,
+        // Snapshot of the saved profile (prisma/APPLICATION_WORKFLOW.md), never the typed
+        // details: those can differ for a returning email and go to the admin warning instead.
+        legacyFirstName: person.firstName,
+        legacyLastName: person.lastName,
+        legacyPhone: person.phone,
+        legacyEmail: person.email,
+        legacyLinkedin: person.linkedin,
       },
       select: { id: true },
     });

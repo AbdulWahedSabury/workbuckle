@@ -142,7 +142,7 @@ async function jobPairsForCandidate(candidateId: string): Promise<Pair[]> {
       JOIN "jobs" j ON j.id = js.job_id AND j.status = 'published' AND j.filled_positions < j.total_positions
       WHERE cs.candidate_id = ${candidateId}::uuid
         AND NOT EXISTS (SELECT 1 FROM "job_applications" a WHERE a.candidate_id = ${candidateId}::uuid AND a.job_id = j.id)
-      ORDER BY js.job_id LIMIT ${PAIR_LIMIT}`,
+      ORDER BY "jobId" LIMIT ${PAIR_LIMIT}`,
     prisma.$queryRaw<{ jobId: string }[]>`
       SELECT j.id::text AS "jobId" FROM "candidate_positions" cp
       JOIN "jobs" j ON j.position_id = cp.position_id AND j.status = 'published' AND j.filled_positions < j.total_positions

@@ -20,6 +20,7 @@ import {
   requestHeaders,
   resetDatabase,
   status,
+  PROFILE_EMAIL_QUEUED,
 } from './helpers';
 
 const PIPELINE = ['under_review', 'shortlisted', 'submitted'] as const;
@@ -27,7 +28,7 @@ const PIPELINE = ['under_review', 'shortlisted', 'submitted'] as const;
 /** The agency walks it to submitted; the employer then schedules the interview (the only way into interview). */
 async function moveToInterview(applicationId: string) {
   for (const step of PIPELINE) {
-    expect(await updateApplicationStatus(applicationId, step), `→ ${step}`).toEqual({});
+    expect(await updateApplicationStatus(applicationId, step), `→ ${step}`).toEqual(step === 'submitted' ? PROFILE_EMAIL_QUEUED : {});
     expect(await status(applicationId)).toBe(step);
   }
   const scheduled = { interviewStatus: 'scheduled' as const, interviewAt: '2026-11-20T10:00', interviewNotes: '', employerFeedback: '' };
@@ -81,9 +82,16 @@ describe('Test A: successful hiring', () => {
     expect(hireEvent?.actor?.id).toBe(admin.id);
     expect(hired.job.client.name).toBe(f.client.name);
     expect(hired.candidate.email).toBe('alice@candidate.test');
-    // Full trail: every pipeline step, the employer's interview and the move it made, then the hire.
+    // Full trail: every pipeline step, the employer's interview (state and date) and the move it made, then the hire.
+    const interviewAt = hired.interviewAt?.toISOString();
     expect(hired.events.map((e) => `${e.field}:${e.toValue}`).sort()).toEqual(
-      [...PIPELINE.map((step) => `status:${step}`), 'interview:scheduled', 'status:interview', 'status:hired'].sort()
+      [
+        ...PIPELINE.map((step) => `status:${step}`),
+        'interview:scheduled',
+        `interview_at:${interviewAt}`,
+        'status:interview',
+        'status:hired',
+      ].sort()
     );
   });
 });
@@ -116,7 +124,7 @@ describe('Test C: multiple job applications', () => {
     const [jobA, jobB, jobC] = await Promise.all([createJob(f, 2, 'Job A'), createJob(f, 2, 'Job B'), createJob(f, 2, 'Job C')]);
     const person = await createCandidate('Carol');
     const [appA, appB, appC] = await Promise.all([jobA, jobB, jobC].map((j) => createApplication(person.id, j.id)));
-    for (const app of [appA, appB, appC]) expect(await updateApplicationStatus(app.id, 'submitted')).toEqual({});
+    for (const app of [appA, appB, appC]) expect(await updateApplicationStatus(app.id, 'submitted')).toEqual(PROFILE_EMAIL_QUEUED);
     await asEmployerOf(appA.id, () =>
       saveInterview(appA.id, { interviewStatus: 'completed', interviewAt: '2026-11-20T10:00', employerFeedback: 'Good', interviewNotes: '' })
     );
@@ -307,7 +315,7 @@ describe('Test G: candidate already hired', () => {
     const stale = await prisma.jobApplication.create({
       data: { candidateId: person.id, jobId: jobB.id, cvUrl: 'u', status: 'cancelled', screeningNotes: 'n' },
     });
-    expect((await updateApplicationStatus(stale.id, 'submitted')).error).toMatch(/already hired for another job/);
+    expect((await updateApplicationStatus(stale.id, 'submitted')).error).toMatch(/cancelled after the candidate was hired elsewhere/);
     expect((await hireCandidate(stale.id)).error).toMatch(/cancelled/);
 
     expect(await status(appA.id)).toBe('hired');
@@ -357,7 +365,7 @@ describe('Test H: interview workflow', () => {
   it('a scheduled interview needs a date; a failed interview does not reject or hire', async () => {
     const f = await createJobFixtures();
     const app = await createApplication((await createCandidate('Hugo')).id, (await createJob(f, 1)).id);
-    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual({});
+    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual(PROFILE_EMAIL_QUEUED);
     await asEmployerOf(app.id, async () => {
       const missing = await saveInterview(app.id, { interviewStatus: 'scheduled', interviewAt: '', interviewNotes: '', employerFeedback: '' });
       expect(missing.fieldErrors?.interviewAt?.[0]).toMatch(/date and time/);
@@ -392,7 +400,7 @@ describe('Test I: candidate manually deactivated', () => {
 
     // Reactivating opens everything up again; a hired candidate can't be changed this way.
     expect(await setCandidateStatus(person.id, 'open')).toEqual({});
-    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual({});
+    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual(PROFILE_EMAIL_QUEUED);
     await hireCandidate(app.id);
     expect((await setCandidateStatus(person.id, 'inactive')).error).toBe('A hired candidate stays hired.');
   });

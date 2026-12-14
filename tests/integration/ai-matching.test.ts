@@ -47,7 +47,7 @@ async function matchingFixture() {
   await prisma.$executeRaw`
     INSERT INTO "ai_matching_work" (id, entity_type, entity_id, model_version, status, attempts, available_at, created_at, updated_at)
     VALUES (gen_random_uuid(), 'job', ${job.id}::uuid, 'weighted-v1', 'PENDING', 0, now(), now(), now())
-    ON CONFLICT (entity_type, entity_id, model_version) DO UPDATE SET status = 'PENDING', available_at = now()`;
+    ON CONFLICT (entity_type, entity_id, model_version) DO UPDATE SET status = 'PENDING', available_at = now() - interval '1 second'`;
   return { job, candidate, fixtures };
 }
 

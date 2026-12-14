@@ -51,7 +51,8 @@ describe('transactional outbox worker', () => {
     const handlers = { 'test.success': handler };
     expect(await processOutboxBatch({ handlers })).toMatchObject({ failed: 1, dead: 0 });
     expect(await prisma.outboxEvent.findUniqueOrThrow({ where: { id: message.id } })).toMatchObject({ status: 'FAILED', attempts: 1 });
-    await prisma.$executeRaw`UPDATE "outbox_events" SET available_at = now() WHERE id = ${message.id}::uuid`;
+    // In the past: available_at is TIMESTAMPTZ(3), so now() can round up past the next claim's now().
+    await prisma.$executeRaw`UPDATE "outbox_events" SET available_at = now() - interval '1 second' WHERE id = ${message.id}::uuid`;
     expect(await processOutboxBatch({ handlers })).toMatchObject({ processed: 1, failed: 0 });
     expect(handler).toHaveBeenCalledTimes(2);
   });

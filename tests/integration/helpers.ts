@@ -195,3 +195,6 @@ export async function assertInvariants() {
   expect(Number(orphanApps[0].n), 'no orphaned applications').toBe(0);
   expect(Number(orphanEvents[0].n), 'no orphaned history rows').toBe(0);
 }
+
+/** What updateApplicationStatus returns on a move to submitted: the client profile email goes through the outbox. */
+export const PROFILE_EMAIL_QUEUED = { notice: 'The client profile email has been queued for delivery.' };

@@ -19,6 +19,7 @@ import {
   createJobFixtures,
   resetDatabase,
   status,
+  PROFILE_EMAIL_QUEUED,
 } from './helpers';
 
 // The real sender (the shared setup replaces it with a stub for the other suites).
@@ -134,7 +135,7 @@ describe('client users: interview and hiring decision', () => {
     const t = await setup();
     // As the admin: one submitted application moved back, another submitted then rejected.
     const rejected = await createApplication((await createCandidate('Cl4')).id, t.jobA.id);
-    expect(await updateApplicationStatus(rejected.id, 'submitted')).toEqual({});
+    expect(await updateApplicationStatus(rejected.id, 'submitted')).toEqual(PROFILE_EMAIL_QUEUED);
     expect(await updateApplicationStatus(rejected.id, 'rejected')).toEqual({});
     expect(await updateApplicationStatus(t.submittedA.id, 'shortlisted')).toEqual({});
     // A live application of the same person at the other client, which a hire would cancel.
@@ -220,7 +221,7 @@ describe('candidate profile email', () => {
     const app = await createApplication((await createCandidate('Logon')).id, job.id);
     expect((await updateApplicationStatus(app.id, 'submitted')).error).toMatch(/client login \(Users\) or an email/);
     await prisma.user.create({ data: { email: 'hr@only-login.test', role: 'EMPLOYER', clientId: f.client.id } });
-    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual({});
+    expect(await updateApplicationStatus(app.id, 'submitted')).toEqual(PROFILE_EMAIL_QUEUED);
   });
 
   it('recipient rule', () => {
