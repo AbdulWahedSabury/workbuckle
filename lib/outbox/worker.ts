@@ -2,7 +2,8 @@ import 'server-only';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
-const CONSUMER = 'workbuckle-worker-v1';
+/** Receipt name for this app's handlers; shared with the immediate path in deliver-now.ts. */
+export const CONSUMER = 'workbuckle-worker-v1';
 const MAX_ATTEMPTS = 8;
 const LEASE_MINUTES = 10;
 

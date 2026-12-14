@@ -2,6 +2,7 @@ import 'server-only';
 
 import { revalidatePath } from 'next/cache';
 import { createAdminNotification } from '@/lib/admin/actions/notifications';
+import { deliverApplicationAlertNow } from '@/lib/outbox/deliver-now';
 import { formValues, isUniqueViolation } from '@/lib/admin/form';
 import { CAPTCHA_FIELD } from '@/lib/captcha/config';
 import { verifyCaptcha } from '@/lib/captcha/verify';
@@ -126,14 +127,15 @@ export async function submitPublicApplication(
     : null;
 
   const fillMissingCv = Boolean(person) && !differences.length;
+  let applicationId: string;
   try {
     // A matching returning applicant without a saved CV gets this one; a mismatch never does,
     // and doesn't get the job's position either (it may not be the person behind the email).
-    await saveApplication(fields.data, jobId, upload, {
+    ({ applicationId } = await saveApplication(fields.data, jobId, upload, {
       fillMissingCv,
       givePosition: !differences.length,
       note,
-    });
+    }));
   } catch (error) {
     // Don't leave an orphaned file behind when the row didn't save.
     await removeCv(upload.path);
@@ -144,6 +146,8 @@ export async function submitPublicApplication(
   }
 
   // Candidate CV outbox rows are emitted by PostgreSQL triggers in saveApplication's transaction.
+  // The admin alert is delivered now rather than on the next cron run; the cron is the fallback.
+  await deliverApplicationAlertNow(applicationId);
   revalidatePath('/admin/candidates');
   revalidatePath('/admin/jobs');
   revalidatePath('/admin');
