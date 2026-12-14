@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { CACHE_TAGS, revalidatePublicJobPages } from '@/lib/public-cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
@@ -96,6 +97,9 @@ export async function createJobType(
   }
 
   revalidatePath(LIST_PATH);
+
+  updateTag(CACHE_TAGS.jobCatalog);
+  revalidatePublicJobPages();
   await setFlash(`Job type "${result.data.name}" created.`);
   redirect(LIST_PATH);
 }
@@ -139,6 +143,9 @@ export async function updateJobType(
   }
 
   revalidatePath(LIST_PATH);
+
+  updateTag(CACHE_TAGS.jobCatalog);
+  revalidatePublicJobPages();
   await setFlash(`Job type "${result.data.name}" updated.`);
   redirect(LIST_PATH);
 }
@@ -149,6 +156,10 @@ export async function deleteJobType(id: string): Promise<DeleteResult> {
   const result = await deleteUnlessUsedByJobs('job type', { jobTypeId: id }, (tx) =>
     tx.jobType.deleteMany({ where: { id } })
   );
-  if (!result.error) revalidatePath(LIST_PATH);
+  if (!result.error) {
+    revalidatePath(LIST_PATH);
+    updateTag(CACHE_TAGS.jobCatalog);
+    revalidatePublicJobPages();
+  }
   return result;
 }

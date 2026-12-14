@@ -25,9 +25,8 @@ interface LanguageSwitcherProps {
  * EN / EL toggle that keeps the visitor on the same page in the other language.
  *
  * These are plain <a> links (a full page load), not client-side navigation:
- * the messages and <html lang> come from the root layout (app/layout.tsx),
- * which sits above app/[locale] and is not re-rendered by a client-side
- * navigation, so the new language would only show after a refresh. The links
+ * the messages and <html lang> come from the root layout (app/[locale]/layout.tsx),
+ * and changing a root layout's param needs a full page load anyway. The links
  * always carry the locale prefix (/en/..., /el/...), so proxy.ts also stores
  * the choice in the NEXT_LOCALE cookie and redirects /en/... to the plain URL.
  */

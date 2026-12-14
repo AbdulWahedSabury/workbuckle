@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { CACHE_TAGS } from '@/lib/public-cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
@@ -23,6 +24,7 @@ type FaqTranslations = ParsedTranslations<z.infer<typeof faqTranslationSchema>>;
 function revalidateFaqs() {
   revalidatePath(LIST_PATH);
   for (const route of PUBLIC_ROUTES) revalidatePath(route, 'page');
+  updateTag(CACHE_TAGS.faqs);
 }
 
 function parse(formData: FormData) {

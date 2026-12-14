@@ -9,6 +9,7 @@ import PositionFilter from "@/components/admin/PositionFilter";
 import { primaryLinkClass } from "@/components/admin/styles";
 import { requireView } from "@/lib/admin/auth";
 import { getPeopleCounts, getPositionOptions, type PeopleFilters } from "@/lib/admin/queries";
+import { scheduleMissingTalentProfiles } from "@/lib/talent-pool/heal-profiles";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Talent pool" };
@@ -35,6 +36,7 @@ function tabHref(status: "open" | "inactive", positionId?: string): string {
 
 export default async function PeoplePage({ searchParams }: PageProps<"/admin/people">) {
   await requireView("people");
+  scheduleMissingTalentProfiles();
   const positions = await getPositionOptions();
   const filters = parseFilters(await searchParams, positions.map((p) => p.value));
   const counts = await getPeopleCounts(filters.positionId);
@@ -50,8 +52,8 @@ export default async function PeoplePage({ searchParams }: PageProps<"/admin/peo
         description="People free to put forward: not hired, and no job in progress. Anyone pending, in review, submitted or interviewing for a job is under Candidates."
         actions={
           <AdminOnly>
-            <Link href="/admin/candidates/new" className={primaryLinkClass}>
-              <Plus aria-hidden="true" /> New candidate
+            <Link href="/admin/people/new" className={primaryLinkClass}>
+              <Plus aria-hidden="true" /> New talent
             </Link>
           </AdminOnly>
         }

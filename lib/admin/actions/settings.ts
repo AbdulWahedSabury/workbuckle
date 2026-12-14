@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { CACHE_TAGS } from '@/lib/public-cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin/auth';
 import { setFlash } from '@/lib/admin/flash-server';
@@ -47,6 +48,7 @@ export async function updateSiteSettings(
 
   // Settings can be read anywhere on the site, so refresh every route.
   revalidatePath('/', 'layout');
+  updateTag(CACHE_TAGS.siteSettings);
   await setFlash('Settings saved.');
   return {};
 }

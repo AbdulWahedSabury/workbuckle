@@ -8,7 +8,7 @@ import FadeUp from "@/components/motion/FadeUp";
 const BENEFIT_ICONS: Record<string, React.ReactNode> = {
   relocation: (
     <svg
-      className="h-6 w-6 text-gray-100"
+      className="size-6"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -21,7 +21,7 @@ const BENEFIT_ICONS: Record<string, React.ReactNode> = {
   ),
   accommodation: (
     <svg
-      className="h-6 w-6 text-gray-100"
+      className="size-6"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -33,10 +33,10 @@ const BENEFIT_ICONS: Record<string, React.ReactNode> = {
       <polyline points="9 22 9 12 15 12 15 22" />
     </svg>
   ),
-  salaries: <span className="text-xl font-bold text-gray-100">€</span>,
+  salaries: <span className="text-xl font-bold">€</span>,
   growth: (
     <svg
-      className="h-6 w-6 text-gray-100"
+      className="size-6"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -58,21 +58,21 @@ export default function RelocationBenefits() {
   return (
     <RevealSection className="bg-gray-3 py-[60px] md:py-[75px] lg:py-[90px]">
       <div className="container-site">
-        <FadeUp className="rounded-card bg-white px-6 py-12 shadow-xl md:px-12 md:py-16">
-          <h2 className="mb-12 text-center text-gray-900 md:text-3xl text-balance break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+        <FadeUp className="rounded-card border border-line bg-white px-6 py-12 shadow-sm md:px-12 md:py-16">
+          <h2 className="mb-12 text-center text-balance break-words text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">
             {t("heading")}
           </h2>
 
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             {BENEFIT_KEYS.map((key) => (
               <div key={key} className="flex flex-col items-center text-center">
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-primary shadow-sm">
+                <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary-dark">
                   {BENEFIT_ICONS[key]}
                 </div>
-                <h3 className="mb-3 whitespace-pre-line text-base font-bold leading-tight tracking-wide text-gray-900 md:text-lg">
+                <h3 className="mb-3 whitespace-pre-line text-lg leading-tight font-semibold text-ink">
                   {t(`items.${key}.title`)}
                 </h3>
-                <p className="max-w-[260px] text-sm leading-relaxed text-gray-600">
+                <p className="max-w-[260px] text-sm leading-relaxed text-gray-2">
                   {t(`items.${key}.description`)}
                 </p>
               </div>

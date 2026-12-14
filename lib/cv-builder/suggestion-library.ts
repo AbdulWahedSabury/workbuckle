@@ -21,10 +21,10 @@ export type CvSuggestionLibrary = typeof en;
 
 export type CvSuggestionMatch = { key: string; title: string; items: string[] };
 
-/** Each language's library, loaded on first use. Greek has none: its panels use AI suggestions. */
+/** Each language's library, loaded on first use. null for a language without one (AI only). */
 const LOADERS: Record<Locale, (() => Promise<CvSuggestionLibrary>) | null> = {
   en: () => import("@/lang/cv-suggestions/en.json").then((module) => module.default),
-  el: null,
+  el: () => import("@/lang/cv-suggestions/el.json").then((module) => module.default),
 };
 
 const loaded = new Map<Locale, Promise<CvSuggestionLibrary | null>>();

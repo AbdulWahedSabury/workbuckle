@@ -6,7 +6,7 @@ import type { ApplicationStatus, CandidateStatus, InterviewStatus } from "@/sche
 type Badge = { tone: StatusTone; label: string };
 
 export const APPLICATION_STATUS_BADGE: Record<ApplicationStatus, Badge> = {
-  pending: { tone: "neutral", label: "Pending" },
+  pending: { tone: "warning", label: "Pending" },
   under_review: { tone: "brand", label: "Under review" },
   shortlisted: { tone: "success", label: "Shortlisted" },
   submitted: { tone: "neutral", label: "Submitted" },

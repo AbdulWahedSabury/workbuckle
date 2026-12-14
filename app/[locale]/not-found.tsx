@@ -5,15 +5,15 @@ import { useTranslations } from "next-intl";
 import RevealSection from "@/components/motion/RevealSection";
 import FadeUp from "@/components/motion/FadeUp";
 import CtaButton from "@/components/ui/CtaButton";
-import SiteShell from "@/components/layout/SiteShell";
 
+// Rendered inside app/[locale]/layout.tsx, which supplies the site chrome.
 // No `metadata` export here: Next.js already marks not-found responses as
 // noindex, and extra exports from this special file can trip the bundler.
 
 export default function NotFound() {
   const t = useTranslations("not_found");
   return (
-    <SiteShell>
+    <>
       <div className="w-full max-w-full overflow-x-hidden">
         <RevealSection className="relative isolate flex min-h-[80svh] items-center overflow-hidden bg-ink px-4 py-20 sm:px-6 lg:py-28">
           {/* Background: brand glow + faint grid, fading out at the edges */}
@@ -102,6 +102,6 @@ export default function NotFound() {
           </div>
         </RevealSection>
       </div>
-    </SiteShell>
+    </>
   );
 }

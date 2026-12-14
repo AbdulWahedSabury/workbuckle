@@ -2,7 +2,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MotionProvider from "@/components/motion/MotionProvider";
 
-// Public-site chrome. Shared by app/(site)/layout.tsx and the root not-found page.
+// Public-site chrome, rendered by the public root layout (app/[locale]/layout.tsx).
 export default function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <>

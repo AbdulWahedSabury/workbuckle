@@ -1,10 +1,12 @@
 import "server-only";
 import { randomUUID } from 'node:crypto';
 import { EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION, matchPercent, toVectorLiteral } from "@/lib/matching/vector";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { sha256Hex } from '@/lib/hashes';
 import { enqueueOutboxEvent } from '@/lib/outbox/worker';
 import { prisma } from "@/lib/prisma";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
+import { BUSY_APPLICATION_STATUSES } from "./in-pool";
 import {
   TALENT_PAGE_SIZE,
   pageBounds,
@@ -28,23 +30,37 @@ export type TalentMatchResult =
 /** New searches (not cached ones) per network per hour. */
 const allowSearch = createRateLimiter("talent-matching", 30, 60 * 60 * 1000);
 
+/**
+ * The public talent pool rule (see `listedTalentWhere`) as SQL, for candidates with a
+ * current embedding `e`: open, with a talent profile, and not busy with or hired for a job.
+ */
+function listedTalentSql(): Prisma.Sql {
+  return Prisma.sql`c.status = 'open' AND c.talent_profile IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM "job_applications" a
+      WHERE a.candidate_id = c.id AND a.status = ANY(${BUSY_APPLICATION_STATUSES}::text[])
+    )`;
+}
+
+/** Joins each candidate to its embedding for the current model, built from its current CV. */
+const currentEmbeddingJoin = Prisma.sql`JOIN "candidate_embeddings" e ON e.candidate_id = c.id
+  AND e.model = ${EMBEDDING_MODEL} AND e.model_version = ${EMBEDDING_MODEL_VERSION} AND e.content_hash = c.cv_hash`;
+
 /** One page of open, anonymised, indexed candidates, closest to `vector` first. */
 async function rankTalent(vector: number[], page: number): Promise<PublicTalentPage> {
   const literal = toVectorLiteral(vector);
+  const listed = listedTalentSql();
   const [{ total }] = await prisma.$queryRaw<{ total: number }[]>`
     SELECT count(*)::int AS total FROM "candidates" c
-    WHERE status = 'open' AND talent_profile IS NOT NULL AND EXISTS (
-      SELECT 1 FROM "candidate_embeddings" e WHERE e.candidate_id = c.id AND e.model = ${EMBEDDING_MODEL}
-      AND e.model_version = ${EMBEDDING_MODEL_VERSION} AND e.content_hash = c.cv_hash
-    )`;
+    ${currentEmbeddingJoin}
+    WHERE ${listed}`;
   const { current, totalPages } = pageBounds(page, total);
 
   const ranked = await prisma.$queryRaw<{ id: string; similarity: number }[]>`
     SELECT c.id, (1 - (e.embedding <=> ${literal}::vector))::float8 AS similarity
     FROM "candidates" c
-    JOIN "candidate_embeddings" e ON e.candidate_id = c.id AND e.model = ${EMBEDDING_MODEL}
-      AND e.model_version = ${EMBEDDING_MODEL_VERSION} AND e.content_hash = c.cv_hash
-    WHERE c.status = 'open' AND c.talent_profile IS NOT NULL
+    ${currentEmbeddingJoin}
+    WHERE ${listed}
     ORDER BY e.embedding <=> ${literal}::vector
     LIMIT ${TALENT_PAGE_SIZE} OFFSET ${(current - 1) * TALENT_PAGE_SIZE}`;
 

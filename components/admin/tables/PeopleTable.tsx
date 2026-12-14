@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, SearchX } from "lucide-react";
+import { Eye, Pencil, SearchX } from "lucide-react";
 import { deletePerson } from "@/lib/admin/actions/candidates";
 import { parseListParams } from "@/lib/admin/list-params";
 import {
@@ -102,6 +102,9 @@ const columns: Column<PersonListRow, PeopleSortKey>[] = [
           <Eye aria-hidden="true" />
         </Link>
         <AdminOnly>
+          <Link href={`/admin/people/${p.id}/edit`} aria-label={`Edit ${fullName(p)}`} title="Edit" className={iconButtonClass}>
+            <Pencil aria-hidden="true" />
+          </Link>
           <DeleteButton
             action={deletePerson.bind(null, p.id)}
             title="Delete this candidate?"

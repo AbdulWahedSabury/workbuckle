@@ -1,9 +1,15 @@
 import "server-only";
+import { ZodError } from "zod";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { findCachedProfile, saveCachedProfile } from "@/lib/talent-pool/extraction-cache";
 import { scrubContactsDeep } from "@/lib/talent-pool/scrub";
-import { talentProfileJsonSchema, talentProfileSchema, type TalentProfile } from "@/schemas/TalentProfileSchema";
+import {
+  talentProfileFromModelSchema,
+  talentProfileJsonSchema,
+  talentProfileSchema,
+  type TalentProfile,
+} from "@/schemas/TalentProfileSchema";
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const MODEL = process.env.OPENAI_TALENT_MODEL ?? "gpt-4.1-mini";
@@ -58,7 +64,28 @@ export async function anonymizeCvText(cvText: string): Promise<TalentProfile> {
   const message = ((await response.json()) as ChatCompletionResponse).choices?.[0]?.message;
   if (!message?.content) throw new Error(`OpenAI returned no profile${message?.refusal ? `: ${message.refusal}` : "."}`);
 
-  return talentProfileSchema.parse(scrubContactsDeep(JSON.parse(message.content)));
+  const fitted = talentProfileFromModelSchema.parse(scrubContactsDeep(JSON.parse(message.content)));
+  return talentProfileSchema.parse(fitted);
+}
+
+/** Waits before the 2nd and 3rd attempt when OpenAI fails (error status, timeout, network). */
+const RETRY_DELAYS_MS = [2_000, 8_000];
+
+/** A failure another attempt can fix: not a missing key, and not an answer that failed validation. */
+function isTransient(error: unknown): boolean {
+  return Boolean(process.env.OPENAI_API_KEY) && !(error instanceof ZodError) && !(error instanceof SyntaxError);
+}
+
+/** anonymizeCvText, tried up to 3 times so one bad OpenAI response doesn't keep a person off the talent pool. */
+async function anonymizeWithRetry(cvText: string): Promise<TalentProfile> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await anonymizeCvText(cvText);
+    } catch (error) {
+      if (attempt >= RETRY_DELAYS_MS.length || !isTransient(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    }
+  }
 }
 
 /** How a profile was produced: from the cache, by OpenAI, or none (no CV text). */
@@ -78,7 +105,7 @@ async function profileFor(
   const cached = fileHash && !fresh ? await findCachedProfile(fileHash, EXTRACTION_VERSION) : null;
   if (cached) return { profile: cached, source: "cache" };
 
-  const profile = await anonymizeCvText(cvText);
+  const profile = await anonymizeWithRetry(cvText);
   if (fileHash) await saveCachedProfile(fileHash, EXTRACTION_VERSION, profile);
   return { profile, source: "openai" };
 }

@@ -74,7 +74,7 @@ const headingClass = "mb-2 px-4 text-xs font-semibold tracking-wider text-gray-2
 function linkClass(active: boolean) {
   return cn(
     "group flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-[background-color,color] duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
-    active ? "bg-ink text-white" : "text-gray-2 hover:bg-gray-3 hover:text-ink"
+    active ? "bg-primary/10 font-semibold text-ink" : "text-gray-2 hover:bg-gray-3 hover:text-ink"
   );
 }
 
@@ -85,7 +85,7 @@ function iconClass(active: boolean) {
 /**
  * Admin section links, grouped and filtered to what `role` may open. Groups
  * with nothing visible are dropped (EMPLOYER sees only Overview and
- * Recruitment). The active item uses the site's dark pill (see LocationChips).
+ * Recruitment). The active item gets a soft brand tint, readable in both themes.
  */
 export default function AdminNav({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   const pathname = usePathname();
