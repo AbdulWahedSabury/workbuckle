@@ -43,6 +43,28 @@ describe('transactional outbox worker', () => {
     expect(await prisma.outboxEvent.findUniqueOrThrow({ where: { id: message.id } })).toMatchObject({ status: 'COMPLETE', attempts: 2 });
   });
 
+  it('gives up on an event that keeps killing the worker, without running it again', async () => {
+    const message = await event();
+    await prisma.$executeRaw`UPDATE "outbox_events" SET status = 'PROCESSING', started_at = now() - interval '11 minutes', attempts = 8 WHERE id = ${message.id}::uuid`;
+    const handler = vi.fn<OutboxHandler>(async () => undefined);
+    expect(await processOutboxBatch({ handlers: { 'test.success': handler } })).toMatchObject({ claimed: 1, dead: 1 });
+    expect(handler).not.toHaveBeenCalled();
+    expect(await prisma.outboxEvent.findUniqueOrThrow({ where: { id: message.id } })).toMatchObject({ status: 'DEAD' });
+  });
+
+  it('counts an attempt only when an event starts, not while it waits in a batch', async () => {
+    const ids = [(await event()).id, (await event()).id];
+    const waiting: number[] = [];
+    const handler = vi.fn<OutboxHandler>(async ({ id }) => {
+      if (waiting.length) return;
+      const other = ids.find((candidate) => candidate !== id);
+      waiting.push((await prisma.outboxEvent.findUniqueOrThrow({ where: { id: other } })).attempts);
+    });
+    expect(await processOutboxBatch({ handlers: { 'test.success': handler } })).toMatchObject({ claimed: 2, processed: 2 });
+    expect(waiting).toEqual([0]);
+    expect(await prisma.outboxEvent.count({ where: { status: 'COMPLETE', attempts: 1 } })).toBe(2);
+  });
+
   it('backs off after failure and retries successfully', async () => {
     const message = await event();
     const handler = vi.fn<OutboxHandler>()

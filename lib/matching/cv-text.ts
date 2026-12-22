@@ -1,4 +1,5 @@
 import 'server-only';
+import { inflateRawSync } from 'node:zlib';
 // Must load before pdf-parse: it gives pdf.js the DOMMatrix/ImageData/Path2D it
 // needs on a server (from @napi-rs/canvas, imported here so deployments trace it)
 // and the pdf.js worker inline, so nothing is read from a file path at runtime.
@@ -18,6 +19,12 @@ const MAX_PDF_PAGES = 15;
 /** Most a .docx may unpack to. A real CV is a few MB; a zip bomb unpacks to gigabytes. */
 const MAX_DOCX_UNPACKED_BYTES = 50 * 1024 * 1024;
 
+/**
+ * Most tags and attributes a .docx may hold. The parser keeps about 1.5 KB in memory for each,
+ * so a few MB of empty tags would use gigabytes. A real CV has tens of thousands at most.
+ */
+const MAX_DOCX_MARKUP = 300_000;
+
 PDFParse.setWorker(getData());
 
 async function pdfText(data: Uint8Array): Promise<string> {
@@ -30,39 +37,76 @@ async function pdfText(data: Uint8Array): Promise<string> {
   }
 }
 
-/**
- * The total size a ZIP says its files unpack to, read from its central
- * directory without unpacking anything. Null if the file isn't a readable ZIP.
- */
-export function zipUnpackedBytes(buffer: Buffer): number | null {
+/** The archive's directory of files, or null when it isn't a plain, well-formed ZIP. */
+function zipDirectory(buffer: Buffer): { start: number; end: number } | null {
   const END_SIGNATURE = 0x06054b50;
-  const ENTRY_SIGNATURE = 0x02014b50;
   // The end record sits in the last 22 bytes plus an optional comment of up to 65,535.
   const searchFrom = Math.max(0, buffer.length - 22 - 0xffff);
-  let end = -1;
   for (let i = buffer.length - 22; i >= searchFrom; i--) {
-    if (buffer.readUInt32LE(i) === END_SIGNATURE) {
-      end = i;
-      break;
-    }
+    if (buffer.readUInt32LE(i) !== END_SIGNATURE) continue;
+    const start = buffer.readUInt32LE(i + 16);
+    // ZIP64 (fields at their maximum) and shifted archives make readers look elsewhere
+    // for the files, so what is measured here might not be what gets unpacked.
+    const zip64 = [4, 6, 8, 10].some((field) => buffer.readUInt16LE(i + field) === 0xffff);
+    return zip64 || start + buffer.readUInt32LE(i + 12) !== i ? null : { start, end: i };
   }
-  if (end < 0) return null;
+  return null;
+}
 
-  const entries = buffer.readUInt16LE(end + 10);
-  let offset = buffer.readUInt32LE(end + 16);
-  let total = 0;
-  for (let i = 0; i < entries; i++) {
-    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== ENTRY_SIGNATURE) return null;
-    total += buffer.readUInt32LE(offset + 24);
-    offset += 46 + buffer.readUInt16LE(offset + 28) + buffer.readUInt16LE(offset + 30) + buffer.readUInt16LE(offset + 32);
+/** One file's unpacked contents; null when they are over `limit` bytes or unreadable. */
+function unpackEntry(buffer: Buffer, entry: number, limit: number): Buffer | null {
+  const LOCAL_SIGNATURE = 0x04034b50;
+  const local = buffer.readUInt32LE(entry + 42);
+  if (local + 30 > buffer.length || buffer.readUInt32LE(local) !== LOCAL_SIGNATURE) return null;
+  const from = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
+  const packed = buffer.readUInt32LE(entry + 20);
+  if (from + packed > buffer.length) return null;
+
+  const method = buffer.readUInt16LE(entry + 10);
+  const data = buffer.subarray(from, from + packed);
+  if (method === 0) return packed <= limit ? data : null; // Stored as is.
+  if (method !== 8 || limit < 1) return null; // Word only uses deflate.
+  try {
+    return inflateRawSync(data, { maxOutputLength: limit });
+  } catch {
+    return null; // Over the limit, or damaged.
   }
-  return total;
+}
+
+/** Tags and attributes in a file, counted by their `<` and `=` (pictures hold a few by chance). */
+function countMarkup(data: Buffer): number {
+  let count = 0;
+  for (const byte of data) if (byte === 0x3c || byte === 0x3d) count++;
+  return count;
+}
+
+/**
+ * True when everything in a ZIP really unpacks to at most `maxBytes` and `maxMarkup`. Each file is
+ * unpacked with a hard cap: the sizes a ZIP states about itself are written by whoever
+ * made it, so a zip bomb simply states small ones. False for an unreadable ZIP.
+ */
+export function zipUnpacksWithin(buffer: Buffer, maxBytes: number, maxMarkup = MAX_DOCX_MARKUP): boolean {
+  const ENTRY_SIGNATURE = 0x02014b50;
+  const directory = zipDirectory(buffer);
+  if (!directory) return false;
+  let remaining = maxBytes;
+  let markup = 0;
+  // Walks to the end of the directory rather than trusting the stated number of files.
+  for (let entry = directory.start; entry < directory.end; ) {
+    if (entry + 46 > directory.end || buffer.readUInt32LE(entry) !== ENTRY_SIGNATURE) return false;
+    const data = unpackEntry(buffer, entry, remaining);
+    if (!data) return false;
+    remaining -= data.length;
+    markup += countMarkup(data);
+    if (markup > maxMarkup) return false;
+    entry += 46 + buffer.readUInt16LE(entry + 28) + buffer.readUInt16LE(entry + 30) + buffer.readUInt16LE(entry + 32);
+  }
+  return true;
 }
 
 async function docxText(buffer: Buffer): Promise<string | null> {
-  const unpacked = zipUnpackedBytes(buffer);
-  // Not a readable ZIP, or far bigger than any CV: treated as unreadable instead of unpacked.
-  if (unpacked === null || unpacked > MAX_DOCX_UNPACKED_BYTES) return null;
+  // Not a readable ZIP, or far bigger than any CV: treated as unreadable instead of parsed.
+  if (!zipUnpacksWithin(buffer, MAX_DOCX_UNPACKED_BYTES)) return null;
   return (await mammoth.extractRawText({ buffer })).value;
 }
 

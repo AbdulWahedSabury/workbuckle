@@ -333,7 +333,6 @@ model Job {
   embeddingHash       String?                     @map("embedding_hash") @db.VarChar(64)
   embeddings          JobEmbedding[]
   aiMatchingResults   AiMatchingResult[]
-  publicMatchRequests PublicMatchRequest[]
 
   @@index([cityId])
   @@index([jobTypeId])
@@ -694,8 +693,6 @@ model PublicMatchRequest {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
   candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  job         Job?      @relation(fields: [jobId], references: [id])
-  jobId       String?   @db.Uuid
 
   @@index([status, createdAt])
   @@index([candidateId, createdAt], map: "public_match_requests_candidate_created_idx")

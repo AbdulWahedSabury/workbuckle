@@ -1,4 +1,5 @@
 import 'server-only';
+import { removeCv } from '@/lib/cv-storage';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
@@ -23,7 +24,11 @@ type WorkerOptions = {
   maxAttempts?: number;
 };
 
-/** Atomically leases due events. A dead worker's lease is reclaimable on restart. */
+/**
+ * Atomically leases due events. A dead worker's lease is reclaimable on restart.
+ * Attempts are counted by startAttempt, not here, so an event that was only leased
+ * in the same batch as one that killed the worker doesn't use up a retry.
+ */
 async function claim(batchSize: number): Promise<OutboxMessage[]> {
   return prisma.$queryRaw<OutboxMessage[]>`
     WITH next_events AS (
@@ -35,10 +40,24 @@ async function claim(batchSize: number): Promise<OutboxMessage[]> {
       LIMIT ${batchSize}
     )
     UPDATE "outbox_events" e
-    SET status = 'PROCESSING', started_at = now(), attempts = e.attempts + 1
+    SET status = 'PROCESSING', started_at = now()
     FROM next_events n WHERE e.id = n.id
     RETURNING e.id::text AS id, e.event_type AS "eventType", e.aggregate_id::text AS "aggregateId",
       e.payload, e.attempts`;
+}
+
+/**
+ * Counts an attempt before the handler runs and returns the new total. An event that
+ * kills the process (e.g. a crafted CV that exhausts memory) never reaches the catch
+ * below, so this count is what stops it from being retried forever.
+ */
+async function startAttempt(id: string): Promise<number> {
+  const [row] = await prisma.$queryRaw<{ attempts: number }[]>`
+    UPDATE "outbox_events" SET attempts = attempts + 1, started_at = now()
+    WHERE id = ${id}::uuid AND status = 'PROCESSING'
+    RETURNING attempts`;
+  if (!row) throw new Error('Outbox event is no longer leased.');
+  return row.attempts;
 }
 
 /** Processes one bounded batch; a successful event is recorded once per consumer. */
@@ -46,6 +65,7 @@ export async function processOutboxBatch(options: WorkerOptions = {}): Promise<{
   const batchSize = Math.min(50, Math.max(1, Math.trunc(options.batchSize ?? 10)));
   const consumer = options.consumer ?? CONSUMER;
   const handlers = options.handlers ?? await loadHandlers();
+  const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
   const messages = await claim(batchSize);
   let processed = 0;
   let failed = 0;
@@ -63,14 +83,18 @@ export async function processOutboxBatch(options: WorkerOptions = {}): Promise<{
     }
 
     let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let attempts = message.attempts;
     try {
+      attempts = await startAttempt(message.id);
+      // Only possible when earlier attempts died without being recorded as failures.
+      if (attempts > maxAttempts) throw new Error('Retry limit reached.');
       const handler = handlers[message.eventType];
       if (!handler) throw new Error('Unsupported outbox event type.');
       heartbeat = setInterval(() => {
         void prisma.$executeRaw`UPDATE "outbox_events" SET started_at = now() WHERE id = ${message.id}::uuid AND status = 'PROCESSING'`;
       }, 60_000);
       heartbeat.unref?.();
-      await handler(message);
+      await handler({ ...message, attempts });
       await prisma.$transaction(async (tx) => {
         await tx.outboxDelivery.createMany({ data: [{ eventId: message.id, consumer }], skipDuplicates: true });
         await tx.outboxEvent.updateMany({
@@ -80,8 +104,7 @@ export async function processOutboxBatch(options: WorkerOptions = {}): Promise<{
       });
       processed += 1;
     } catch {
-      const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
-      const isDead = message.attempts >= maxAttempts;
+      const isDead = attempts >= maxAttempts;
       await prisma.$executeRaw`
         UPDATE "outbox_events"
         SET status = ${isDead ? 'DEAD' : 'FAILED'}::"OutboxEventStatus", started_at = NULL,
@@ -90,7 +113,9 @@ export async function processOutboxBatch(options: WorkerOptions = {}): Promise<{
             LEAST(interval '1 day', interval '15 seconds' * power(2, LEAST(attempts - 1, 12))) END
         WHERE id = ${message.id}::uuid AND status = 'PROCESSING'`;
       if (isDead && message.eventType === 'public.match.process') {
-        const requestId = (message.payload as { requestId?: unknown }).requestId;
+        const { requestId, cvPath } = message.payload as { requestId?: unknown; cvPath?: unknown };
+        // A CV sent only for matching is on no profile, so nothing else would ever delete it.
+        if (typeof cvPath === 'string') await removeCv(cvPath);
         if (typeof requestId === 'string') {
           await prisma.publicMatchRequest.updateMany({ where: { id: requestId, status: 'pending' }, data: { status: 'failed' } });
         }
@@ -151,9 +176,13 @@ async function loadHandlers(): Promise<Record<string, OutboxHandler>> {
       await talentSearch.processTalentSearch(payload.searchId);
     },
     'public.match.process': async (message) => {
-      const payload = message.payload as { requestId?: unknown; candidateId?: unknown };
+      const payload = message.payload as { requestId?: unknown; candidateId?: unknown; cvPath?: unknown };
       if (typeof payload.requestId !== 'string' || typeof payload.candidateId !== 'string') throw new Error('Invalid public match event.');
-      await publicMatching.processPublicMatchRequest(payload.requestId, payload.candidateId);
+      await publicMatching.processPublicMatchRequest(
+        payload.requestId,
+        payload.candidateId,
+        typeof payload.cvPath === 'string' ? payload.cvPath : undefined,
+      );
       await processAiMatchingBatch(5);
     },
     'application.profile-email': async (message) => {

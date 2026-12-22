@@ -9,12 +9,14 @@ import { verifyCaptcha } from '@/lib/captcha/verify';
 import { InvalidCvFileError, removeCv, uploadCv } from '@/lib/cv-storage';
 import { getPublishedJobSummaries } from '@/lib/jobs/public-jobs';
 import type { ApplicationErrorCode } from '@/lib/jobs/submit-application';
+import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { clientIp, createRateLimiter } from '@/lib/rate-limit';
 import { getMaintenance } from '@/lib/site-settings';
 import { applicationSchema, cvFileSchema } from '@/schemas/AdminSchemas';
 import type { PublicJobSummary } from '@/types/job';
 import type { z } from 'zod';
+import { findStoredCvVector } from './cv-vectors';
 import { EMBEDDING_MODEL, EMBEDDING_MODEL_VERSION, matchPercent, toVectorLiteral } from './vector';
 import { sha256Hex } from '@/lib/hashes';
 import { enqueueOutboxEvent } from '@/lib/outbox/worker';
@@ -77,26 +79,22 @@ export async function submitPublicMatch(
   return { ok: true, pending: true, readable: true, matches: [], requestToken: saved.requestToken };
 }
 
+type SavedMatch = { kind: 'saved'; requestToken: string } | { kind: 'skipped' } | { kind: 'upload_failed' };
+
 /**
- * Saves a new person to the talent pool with this CV. As on
+ * Saves a new person to the talent pool with this CV and queues the matching. As on
  * the public application form, a profile already behind this email is never
  * overwritten: an open person without a CV whose name and phone match gets
- * this one; anyone else is left as is and the admin is told.
+ * this one; anyone else is left as is and the admin is told. They still get matches,
+ * from the CV just sent, so the answer never shows whether an email is on file.
  */
-async function savePerson(
-  fields: MatchFields,
-  file: File,
-  locale: string,
-): Promise<{ kind: 'saved'; requestToken: string } | { kind: 'skipped' } | { kind: 'upload_failed' }> {
+async function savePerson(fields: MatchFields, file: File, locale: string): Promise<SavedMatch> {
   const existing = await prisma.candidate.findUnique({
     where: { email: fields.email },
     select: { id: true, status: true, firstName: true, lastName: true, phone: true, cvUrl: true },
   });
   const sameDetails = existing ? detailsMatch(existing, fields) : true;
-  if (existing && (existing.status !== 'open' || existing.cvUrl || !sameDetails)) {
-    await notifyExisting(existing.id, fields, sameDetails);
-    return { kind: 'skipped' };
-  }
+  const keepProfile = existing !== null && (existing.status !== 'open' || existing.cvUrl !== null || !sameDetails);
 
   let upload: { path: string; url: string };
   try {
@@ -107,43 +105,97 @@ async function savePerson(
     return { kind: 'upload_failed' };
   }
 
-  const personId = await storePerson(fields, upload, existing?.id ?? null);
-  if (!personId) {
+  if (keepProfile) return matchWithoutSaving(fields, upload.path, sameDetails, locale);
+  const personId = await storePerson(fields, upload, existing?.id ?? null).catch(async (error: unknown) => {
+    // Don't leave someone's CV in storage with no record pointing at it.
     await removeCv(upload.path);
-    return { kind: 'skipped' };
-  }
-  const requestToken = randomBytes(32).toString('hex');
-  const tokenHash = sha256Hex(requestToken);
-  const requestId = randomUUID();
-  await prisma.$transaction(async (tx) => {
-    await tx.publicMatchRequest.create({
-      data: { id: requestId, candidateId: personId, tokenHash, locale, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
-    });
-    await enqueueOutboxEvent(tx, 'public.match.process', requestId, { requestId, candidateId: personId, locale });
+    throw error;
   });
+  // Null: someone else saved this email first.
+  if (!personId) return matchWithoutSaving(fields, upload.path, sameDetails, locale);
+  const requestToken = await queueMatch(personId, locale);
   await notifyNew(personId, fields);
   return { kind: 'saved', requestToken };
 }
 
-/** Durable worker handler for one public matching request. */
-export async function processPublicMatchRequest(requestId: string, candidateId: string): Promise<void> {
+/** Queues matches for a CV whose sender is already on file, leaving their profile as it is. */
+async function matchWithoutSaving(
+  fields: MatchFields,
+  cvPath: string,
+  sameDetails: boolean,
+  locale: string,
+): Promise<SavedMatch> {
+  try {
+    const person = await prisma.candidate.findUnique({ where: { email: fields.email }, select: { id: true } });
+    if (person) {
+      const requestToken = await queueMatch(person.id, locale, cvPath);
+      await notifyExisting(person.id, fields, sameDetails);
+      return { kind: 'saved', requestToken };
+    }
+  } catch (error) {
+    await removeCv(cvPath);
+    throw error;
+  }
+  await removeCv(cvPath); // The person was deleted meanwhile.
+  return { kind: 'skipped' };
+}
+
+/**
+ * Queues one matching request and returns its polling token. With `cvPath` the worker
+ * matches that uploaded file and then deletes it, instead of using the person's saved CV.
+ */
+async function queueMatch(candidateId: string, locale: string, cvPath?: string): Promise<string> {
+  const requestToken = randomBytes(32).toString('hex');
+  const requestId = randomUUID();
+  await prisma.$transaction(async (tx) => {
+    await tx.publicMatchRequest.create({
+      data: {
+        id: requestId,
+        candidateId,
+        tokenHash: sha256Hex(requestToken),
+        locale,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+    await enqueueOutboxEvent(tx, 'public.match.process', requestId, { requestId, candidateId, locale, ...(cvPath ? { cvPath } : {}) });
+  });
+  return requestToken;
+}
+
+/** Durable worker handler for one public matching request; `cvPath` as in queueMatch. */
+export async function processPublicMatchRequest(requestId: string, candidateId: string, cvPath?: string): Promise<void> {
   const request = await prisma.publicMatchRequest.findUnique({ where: { id: requestId } });
-  if (!request || request.candidateId !== candidateId || request.status === 'complete') return;
+  if (request && request.candidateId === candidateId && request.status !== 'complete') {
+    const vector = cvPath ? await uploadedCvVector(cvPath) : await savedCvVector(candidateId);
+    await completeRequest(requestId, vector ? { readable: true, matches: await closestJobs(vector, request.locale) } : { readable: false, matches: [] });
+  }
+  if (cvPath) await removeCv(cvPath);
+}
+
+/** The vector of the person's saved CV; null when it can't be read. Throws until it has been indexed. */
+async function savedCvVector(candidateId: string): Promise<number[] | null> {
   const [row] = await prisma.$queryRaw<{ vector: string | null; unreadable: boolean }[]>`
     SELECT e.embedding::text AS vector, (c.embedded_at IS NOT NULL AND c.cv_text IS NULL) AS unreadable
     FROM "candidates" c LEFT JOIN "candidate_embeddings" e ON e.candidate_id = c.id
       AND e.model = ${EMBEDDING_MODEL} AND e.model_version = ${EMBEDDING_MODEL_VERSION} AND e.content_hash = c.cv_hash
     WHERE c.id = ${candidateId}::uuid LIMIT 1`;
-  if (!row) return;
-  if (!row.vector && row.unreadable) {
-    await prisma.publicMatchRequest.updateMany({
-      where: { id: requestId, status: 'pending', expiresAt: { gt: new Date() } },
-      data: { status: 'complete', result: { readable: false, matches: [] } },
-    });
-    return;
-  }
-  if (!row.vector) throw new Error('Candidate embedding is not ready.');
-  const literal = toVectorLiteral(JSON.parse(row.vector) as number[]);
+  if (row?.vector) return JSON.parse(row.vector) as number[];
+  if (row?.unreadable) return null;
+  throw new Error('Candidate embedding is not ready.');
+}
+
+/** The vector of an uploaded CV that isn't saved on a profile; null when it can't be read. */
+async function uploadedCvVector(cvPath: string): Promise<number[] | null> {
+  // Loaded only here: these bring in the PDF reader, which pages importing this module don't need.
+  const [{ readStoredCv }, { embedText }] = await Promise.all([import('./cv-text'), import('./embed')]);
+  const { fileHash, text } = await readStoredCv(cvPath);
+  if (!text) return null;
+  return (await findStoredCvVector(fileHash))?.vector ?? embedText(text);
+}
+
+/** The published jobs with openings closest to `vector`, best first, with titles in `locale`. */
+async function closestJobs(vector: number[], locale: string) {
+  const literal = toVectorLiteral(vector);
   const ranked = await prisma.$queryRaw<{ id: string; similarity: number }[]>`
     SELECT j.id::text AS id, (1 - (e.embedding <=> ${literal}::vector))::float8 AS similarity
     FROM "job_embeddings" e JOIN "jobs" j ON j.id = e.job_id AND e.content_hash = j.embedding_hash
@@ -151,11 +203,15 @@ export async function processPublicMatchRequest(requestId: string, candidateId: 
       AND e.model = ${EMBEDDING_MODEL} AND e.model_version = ${EMBEDDING_MODEL_VERSION}
     ORDER BY e.embedding <=> ${literal}::vector LIMIT ${PUBLIC_MATCH_LIMIT}`;
   const similarities = new Map(ranked.map((item) => [item.id, item.similarity]));
-  const jobs = await getPublishedJobSummaries(ranked.map((item) => item.id), request.locale);
-  const matches = jobs.map((job) => ({ ...job, match: matchPercent(similarities.get(job.id) ?? 0) }));
+  const jobs = await getPublishedJobSummaries(ranked.map((item) => item.id), locale);
+  return jobs.map((job) => ({ ...job, match: matchPercent(similarities.get(job.id) ?? 0) }));
+}
+
+/** Stores the result for the visitor's browser to pick up, unless the request expired. */
+async function completeRequest(requestId: string, result: Prisma.InputJsonObject): Promise<void> {
   await prisma.publicMatchRequest.updateMany({
     where: { id: requestId, status: 'pending', expiresAt: { gt: new Date() } },
-    data: { status: 'complete', result: { readable: true, matches } },
+    data: { status: 'complete', result },
   });
 }
 

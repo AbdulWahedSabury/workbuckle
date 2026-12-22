@@ -21,7 +21,7 @@ Failures are retried with exponential backoff capped at one day. Eight failed at
 | `candidate.cv.process` | Download/extract CV text, parse/anonymize candidate profile, generate/reuse embedding, then drain matching work |
 | `job.index` | Generate/reuse job embedding, then drain matching work |
 | `ai.match.process` | Drain the versioned AI matching queue |
-| `public.match.process` | Rank open jobs from the current stored candidate vector and complete the short-lived public result request |
+| `public.match.process` | Rank open jobs from the current stored candidate vector and complete the short-lived public result request. With `cvPath` in the payload (the email is already on file), rank from that uploaded CV instead and then delete it; the profile is not changed |
 | `talent.search.embed` | Generate/reuse a persistent semantic search vector for talent-pool searches |
 | `application.notify` | Idempotently create the panel alert |
 | `application.profile-email` | Send a submitted candidate profile email |
