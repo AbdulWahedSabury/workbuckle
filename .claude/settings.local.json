@@ -5,7 +5,9 @@
       "Bash(npm run *)"
     ],
     "additionalDirectories": [
-      "/Users/abdulwahedsabury/projects/workbuckle/lang"
+      "/Users/abdulwahedsabury/projects/workbuckle/lang",
+      "/Users/abdulwahedsabury/projects/workbuckle/lib/admin",
+      "/Users/abdulwahedsabury/projects/workbuckle/app/(admin)/admin/(panel)/jobs/[id]"
     ]
   }
 }
