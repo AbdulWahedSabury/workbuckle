@@ -2,10 +2,10 @@ import type { LucideIcon } from "lucide-react";
 import { Mail, Phone, User } from "lucide-react";
 
 import { CV_EXTENSIONS, CV_MAX_BYTES } from "@/schemas/AdminSchemas";
-import type { ApplicationTextFieldName } from "./types";
+import type { ContactFieldName } from "@/components/form/public-cv/types";
 
 export interface TextFieldConfig {
-  name: ApplicationTextFieldName;
+  name: Exclude<ContactFieldName, "linkedin">;
   /** Key under `apply.fields` in lang/*.json holding the label and placeholder. */
   messageKey: "first_name" | "last_name" | "email" | "phone";
   type: "text" | "email" | "tel" | "url";

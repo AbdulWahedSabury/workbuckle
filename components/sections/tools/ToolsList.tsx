@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { FileText, Sparkles } from "lucide-react";
+import { FileText, Sparkles, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import FadeUp from "@/components/motion/FadeUp";
 import RevealSection from "@/components/motion/RevealSection";
@@ -9,7 +9,7 @@ import { CV_BUILDER_HREFS } from "@/lib/cv-builder/routes";
 
 interface Tool {
   /** Key under pages.tools.items in lang/*.json. */
-  key: "job_matching" | "cv_builder";
+  key: "job_matching" | "cv_builder" | "talent_pool";
   icon: LucideIcon;
   /** Where the tool lives. Tools without one show "Coming soon"; tools with one need items.<key>.cta. */
   href?: string;
@@ -18,9 +18,10 @@ interface Tool {
 const TOOLS: Tool[] = [
   { key: "job_matching", icon: Sparkles, href: "/tools/job-matching" },
   { key: "cv_builder", icon: FileText, href: CV_BUILDER_HREFS.start },
+  { key: "talent_pool", icon: UserPlus, href: "/tools/join-talent-pool" },
 ];
 
-/** Grid of the tools offered on the Career & Life Tools page. */
+/** Grid of the tools offered on the Career Tools page. */
 export default function ToolsList() {
   const t = useTranslations("pages.tools");
 
@@ -34,7 +35,7 @@ export default function ToolsList() {
           align="center"
         />
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {TOOLS.map(({ key, icon: Icon, href }) => (
             <FadeUp key={key}>
               <article className="flex h-full flex-col rounded-card border border-ink/10 bg-white p-6 shadow-sm sm:p-8">

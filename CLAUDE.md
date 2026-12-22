@@ -38,6 +38,16 @@
 ### Prisma
 - Watch for N+1 queries. Use `include` / `select` to fetch only the needed fields, and batch with `in` filters or `Promise.all` instead of querying in loops.
 
+## Skills
+Skills live in `.claude/skills/` (copied from the Unilook repo). Where one disagrees with this file or the Next.js docs in `node_modules/next/dist/docs/`, those win.
+
+- **Pages, routing, data fetching:** `nextjs`, `vercel-react-best-practices`. Use `next-cache-components` only if `cacheComponents` is enabled in `next.config`.
+- **UI:** `shadcn`, `web-design-guidelines`, `modern-web-guidance`. There is no `components.json`, so do not run `shadcn add` or `init` without asking.
+- **Public site:** `seo`.
+- **Server Actions, route handlers, auth, uploads:** `security-and-hardening`, `api-and-interface-design`.
+- **Tests:** `test-driven-development`.
+- **Not used here:** `nestjs-*` and `vercel-react-native-skills` (no NestJS or React Native in this repo).
+
 ## Clean-up & Refactoring Protocol
 When asked to clean or refactor a file/folder, follow this loop:
 1. **Analyze:** Read the target and its local dependencies. Check types.

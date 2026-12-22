@@ -4,10 +4,9 @@ import { useTranslations } from "next-intl";
 import type { CaptchaHandle } from "@/components/form/CaptchaWidget";
 import { CAPTCHA_ENABLED, CAPTCHA_FIELD } from "@/lib/captcha/config";
 import { submitApplication } from "@/lib/jobs/actions";
-import { EMPTY_APPLICATION_FORM, RESUME_EXTENSIONS, RESUME_MAX_BYTES, RESUME_MAX_MB } from "./applyConfig";
+import { useCvFileCheck } from "@/components/form/public-cv/useCvFileCheck";
+import { EMPTY_APPLICATION_FORM } from "./applyConfig";
 import type { ApplicationFormData } from "./types";
-
-const resumeExtension = (file: File) => file.name.split(".").pop()?.toLowerCase() ?? "";
 
 /** Fields named as the server action expects them (lib/jobs/actions.ts). */
 const buildApplicationPayload = (formData: ApplicationFormData, captchaToken: string | null) => {
@@ -26,6 +25,7 @@ const buildApplicationPayload = (formData: ApplicationFormData, captchaToken: st
 /** Owns form state, resume validation, and submission of a job application. */
 export function useApplicationForm(jobId: string) {
   const t = useTranslations("apply.errors");
+  const checkCv = useCvFileCheck();
   const [formData, setFormData] = useState<ApplicationFormData>(EMPTY_APPLICATION_FORM);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -44,12 +44,7 @@ export function useApplicationForm(jobId: string) {
 
   const setResume = useCallback(
     (file: File | null) => {
-      const problem =
-        file && !RESUME_EXTENSIONS.includes(resumeExtension(file))
-          ? t("resume_type")
-          : file && file.size > RESUME_MAX_BYTES
-            ? t("resume_size", { size: RESUME_MAX_MB })
-            : null;
+      const problem = checkCv(file);
       if (problem) {
         setErrorMessage(problem);
         updateField("resume", null);
@@ -59,7 +54,7 @@ export function useApplicationForm(jobId: string) {
       updateField("resume", file);
       if (file) setErrorMessage(null);
     },
-    [t, updateField]
+    [checkCv, updateField]
   );
 
   const resetForm = useCallback(() => {

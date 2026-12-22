@@ -3,17 +3,14 @@ import 'server-only';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { createAdminNotification } from '@/lib/admin/actions/notifications';
-import { formValues, isUniqueViolation } from '@/lib/admin/form';
-import { CAPTCHA_FIELD } from '@/lib/captcha/config';
-import { verifyCaptcha } from '@/lib/captcha/verify';
+import { isUniqueViolation } from '@/lib/admin/form';
 import { InvalidCvFileError, removeCv, uploadCv } from '@/lib/cv-storage';
 import { getPublishedJobSummaries } from '@/lib/jobs/public-jobs';
-import type { ApplicationErrorCode } from '@/lib/jobs/submit-application';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { clientIp, createRateLimiter } from '@/lib/rate-limit';
-import { getMaintenance } from '@/lib/site-settings';
-import { applicationSchema, cvFileSchema } from '@/schemas/AdminSchemas';
+import { checkPublicCvSubmission, refuse, type PublicFormRefusal } from '@/lib/public-forms/guard';
+import { createRateLimiter } from '@/lib/rate-limit';
+import { applicationSchema } from '@/schemas/AdminSchemas';
 import type { PublicJobSummary } from '@/types/job';
 import type { z } from 'zod';
 import { findStoredCvVector } from './cv-vectors';
@@ -37,14 +34,12 @@ export type PublicJobMatch = PublicJobSummary & {
  */
 export type PublicMatchResult =
   | { ok: true; pending: true; readable: true; matches: []; requestToken: string }
-  | { ok: false; code: ApplicationErrorCode; message: string };
+  | PublicFormRefusal;
 
 type MatchFields = z.infer<typeof applicationSchema>;
 
 // Same budget as job applications: each attempt can store a 10 MB file and runs the model.
 const allowMatch = createRateLimiter('job-matching', 10, 60 * 60 * 1000);
-
-const fail = (code: ApplicationErrorCode, message: string): PublicMatchResult => ({ ok: false, code, message });
 
 /**
  * Checks the form, saves the CV, and returns a short-lived polling token. All
@@ -55,27 +50,12 @@ export async function submitPublicMatch(
   requestHeaders: Headers,
   locale: string,
 ): Promise<PublicMatchResult> {
-  if ((await getMaintenance()).on) return fail('server_error', 'The site is under maintenance. Please try again later.');
+  const checked = await checkPublicCvSubmission(formData, requestHeaders, { schema: applicationSchema, allow: allowMatch });
+  if (!checked.ok) return checked;
 
-  const fields = applicationSchema.safeParse(formValues(formData));
-  const file = cvFileSchema.safeParse(formData.get('cv'));
-  if (!fields.success || !file.success) {
-    const problems = [
-      ...(fields.success ? [] : Object.values(fields.error.flatten().fieldErrors).flat()),
-      ...(file.success ? [] : [file.error.issues[0].message]),
-    ];
-    return fail('invalid', [...new Set(problems)].join(' '));
-  }
-  if (!(await allowMatch(clientIp(requestHeaders)))) {
-    return fail('rate_limited', 'Too many requests from your network. Please try again later.');
-  }
-  if (!(await verifyCaptcha(formData.get(CAPTCHA_FIELD)))) {
-    return fail('captcha_failed', 'We could not verify that you are human. Please try again.');
-  }
-
-  const saved = await savePerson(fields.data, file.data, locale);
-  if (saved.kind === 'upload_failed') return fail('upload_failed', 'We could not upload your CV. Please try again.');
-  if (saved.kind === 'skipped') return fail('server_error', 'We could not create a new matching request for these details. Please contact Work Buckle.');
+  const saved = await savePerson(checked.fields, checked.file, locale);
+  if (saved.kind === 'upload_failed') return refuse('upload_failed', 'We could not upload your CV. Please try again.');
+  if (saved.kind === 'skipped') return refuse('server_error', 'We could not create a new matching request for these details. Please contact Work Buckle.');
   return { ok: true, pending: true, readable: true, matches: [], requestToken: saved.requestToken };
 }
 

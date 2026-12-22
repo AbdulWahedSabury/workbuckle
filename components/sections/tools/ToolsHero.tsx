@@ -1,10 +1,10 @@
 import { useTranslations } from "next-intl";
 import ImageHero from "@/components/ui/ImageHero";
 
-/** The photo used by the Career & Life Tools pages' heroes. */
+/** The photo used by the Career Tools pages' heroes. */
 export const TOOLS_HERO_IMAGE = "/images/tools/hero.jpg";
 
-/** Full-width image hero for the Career & Life Tools page. */
+/** Full-width image hero for the Career Tools page. */
 export default function ToolsHero() {
   const t = useTranslations("pages.tools");
 

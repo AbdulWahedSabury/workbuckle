@@ -7,9 +7,3 @@ export interface ApplicationFormData {
   coverLetter: string;
   resume: File | null;
 }
-
-export type ApplicationTextFieldName = Exclude<
-  keyof ApplicationFormData,
-  "resume"
->;
-

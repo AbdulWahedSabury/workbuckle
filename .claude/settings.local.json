@@ -3,6 +3,9 @@
     "allow": [
       "Bash(npx tsc *)",
       "Bash(npm run *)"
+    ],
+    "additionalDirectories": [
+      "/Users/abdulwahedsabury/projects/workbuckle/lang"
     ]
   }
 }

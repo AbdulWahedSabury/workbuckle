@@ -72,7 +72,7 @@
         "description": "Join the Work Buckle talent pool and get matched with employers in Cyprus as new roles open, across healthcare, hospitality, construction, office and more."
       },
       "tools": {
-        "title": "Career & Life Tools",
+        "title": "Career Tools",
         "description": "Free Work Buckle tools for job seekers: match your skills to open roles in Cyprus and build a professional CV in minutes."
       },
       "cv_builder": {
@@ -90,6 +90,10 @@
       "job_matching": {
         "title": "Job Matching",
         "description": "Upload your CV and see the open jobs in Cyprus that fit your skills and experience best, ranked by match."
+      },
+      "join_talent_pool": {
+        "title": "Join the Talent Pool",
+        "description": "Upload your CV to the Work Buckle talent pool and get contacted when a job in Cyprus fits your profile."
       }
     }
   },
@@ -672,12 +676,12 @@
       }
     },
     "tools": {
-      "hero_eyebrow": "Career & Life Tools",
+      "hero_eyebrow": "Career Tools",
       "title": "Tools that move your career forward",
       "description": "Find the roles that fit you best and present yourself at your strongest. Practical tools built for job seekers coming to work in Cyprus.",
       "hero_image_alt": "Person typing on a keyboard next to a laptop on a wooden desk",
       "list_eyebrow": "What you get",
-      "list_title": "Two tools, one goal: the right job",
+      "list_title": "Three tools, one goal: the right job",
       "list_description": "Start with what you already have. We help you find the match and make the first impression count.",
       "coming_soon": "Coming soon",
       "items": {
@@ -690,11 +694,30 @@
           "title": "CV Builder",
           "description": "Create a clean, professional CV step by step and download it ready to send with your applications.",
           "cta": "Build your CV"
+        },
+        "talent_pool": {
+          "title": "Join the Talent Pool",
+          "description": "Upload your CV and details once. Our recruiters contact you when a job in Cyprus fits your profile.",
+          "cta": "Upload your CV"
         }
+      },
+      "talent_pool": {
+        "eyebrow": "Talent pool",
+        "title": "Upload your CV to our talent pool",
+        "description": "Not seeing the right job yet? Send us your details and CV once. Our recruiters match you with new openings in Cyprus as they come in and contact you when one fits.",
+        "form_heading": "Your details & CV",
+        "position_label": "Position you are looking for",
+        "position_placeholder": "Any position",
+        "consent": "I agree to Work Buckle keeping my CV and contact details in its talent pool to match me with jobs and contact me about them. My CV is read automatically, and employers may see an anonymised version of my profile without my name or contact details. See the <privacy>Privacy Policy</privacy>.",
+        "submit": "Join the talent pool",
+        "submitting": "Sending your details...",
+        "success_title": "Thank you, your details reached our team",
+        "success_message": "Your CV is with our recruiters. We will contact you by email or phone when a job matches your profile.",
+        "success_again": "Send another CV"
       }
     },
     "job_matching": {
-      "hero_eyebrow": "Career & Life Tools",
+      "hero_eyebrow": "Career Tools",
       "title": "Find the jobs that fit you",
       "description": "Upload your CV and we compare it with every open position. In under a minute you see the jobs that fit your skills and experience best.",
       "form_heading": "Your details & CV",
