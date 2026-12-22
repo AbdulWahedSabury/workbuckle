@@ -5,7 +5,7 @@ export type StatusTone = "success" | "neutral" | "brand" | "danger" | "warning";
 
 // Soft tinted pills, so no status shouts louder than another. Built from the
 // theme tokens (globals.css), so they read the same in the admin dark theme.
-const TONES: Record<StatusTone, { badge: string; dot: string }> = {
+export const STATUS_TONES: Record<StatusTone, { badge: string; dot: string }> = {
   success: { badge: "bg-emerald-50 text-emerald-800", dot: "bg-emerald-500" },
   neutral: { badge: "bg-gray-3 text-gray-1 ring-1 ring-line ring-inset", dot: "bg-gray-2" },
   brand: { badge: "bg-primary/10 text-ink", dot: "bg-primary" },
@@ -25,7 +25,7 @@ export default function StatusBadge({
   children: ReactNode;
   className?: string;
 }) {
-  const t = TONES[tone];
+  const t = STATUS_TONES[tone];
   return (
     <span
       className={cn(
