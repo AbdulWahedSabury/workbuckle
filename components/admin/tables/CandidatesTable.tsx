@@ -174,7 +174,17 @@ export default async function CandidatesTable({
           <EmptyState
             icon={SearchX}
             title={`No candidates match “${params.q}”`}
-            description="Try a different name, email or job title."
+            description={
+              status
+                ? "Try a different name, email or job title, or another status."
+                : "Try a different name, email or job title."
+            }
+          />
+        ) : status ? (
+          <EmptyState
+            icon={SearchX}
+            title={`No candidates with status “${APPLICATION_STATUS_BADGE[status].label}”`}
+            description="Choose another status to see more candidates."
           />
         ) : (
           <EmptyState

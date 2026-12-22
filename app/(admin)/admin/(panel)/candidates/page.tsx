@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import AdminOnly from "@/components/admin/AdminOnly";
+import CandidateStatusTabs, { CandidateStatusTabsSkeleton } from "@/components/admin/CandidateStatusTabs";
 import PageHeader from "@/components/admin/PageHeader";
 import { ListView } from "@/components/admin/data-table";
 import CandidatesTable from "@/components/admin/tables/CandidatesTable";
@@ -16,7 +18,7 @@ export const metadata: Metadata = { title: "Candidates" };
 export default async function CandidatesPage({ searchParams }: PageProps<"/admin/candidates">) {
   await requireView("candidates");
 
-  // ?job=<id> narrows the list to one job's applicants.
+  // ?job=<id> narrows the list to one job's applicants, ?status=<status> to one stage.
   const params = await searchParams;
   const rawJob = params.job;
   const jobParam = Array.isArray(rawJob) ? rawJob[0] : rawJob;
@@ -49,14 +51,6 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
                 <ArrowLeft aria-hidden="true" /> Jobs
               </Link>
             )}
-            {job && status && (
-              <Link
-                href={`/admin/candidates?job=${encodeURIComponent(job.id)}`}
-                className={secondaryLinkClass}
-              >
-                All candidates
-              </Link>
-            )}
             <AdminOnly>
               <Link href="/admin/candidates/new" className={primaryLinkClass}>
                 <Plus aria-hidden="true" /> New candidate
@@ -65,6 +59,9 @@ export default async function CandidatesPage({ searchParams }: PageProps<"/admin
           </>
         }
       />
+      <Suspense fallback={<CandidateStatusTabsSkeleton />}>
+        <CandidateStatusTabs searchParams={searchParams} jobId={job?.id} status={status} />
+      </Suspense>
       <ListView
         searchLabel="Search candidates"
         searchPlaceholder="Search by name, email or job"

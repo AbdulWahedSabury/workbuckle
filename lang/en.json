@@ -998,15 +998,13 @@
       "eyebrow": "Free CV Builder",
       "title": "Build your CV and download it as a PDF.",
       "text": "Free, with no account to create. Everything you type stays in this browser on this device.",
-      "optionsTitle": "Get started in one of two ways",
+      "optionsTitle": "Create or continue your CV",
       "new": {
-        "title": "Create a new CV",
         "text": "Choose a template, then add your details one step at a time with a live preview.",
         "action": "Start fresh",
         "confirm": "Starting fresh deletes the CV saved in this browser. Continue?"
       },
       "resume": {
-        "title": "Continue your saved CV",
         "text": "Pick up where you left off. Your draft is saved in this browser.",
         "action": "Continue",
         "empty": "There is no saved CV in this browser yet."

@@ -741,6 +741,28 @@ const applicationOrderBy: Record<
   createdAt: (dir) => [{ createdAt: dir }],
 };
 
+/** Applications matching `q` by name, email or job title, optionally for one job. */
+const applicationSearch = (q: string, jobId?: string): Prisma.JobApplicationWhereInput => ({
+  ...(jobId ? { jobId } : {}),
+  ...(q
+    ? {
+        OR: [
+          // One relation filter, so Prisma joins candidates once rather than once per field.
+          {
+            candidate: {
+              OR: [
+                { firstName: { contains: q, mode: 'insensitive' } },
+                { lastName: { contains: q, mode: 'insensitive' } },
+                { email: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+          },
+          { job: { title: { contains: q, mode: 'insensitive' } } },
+        ],
+      }
+    : {}),
+});
+
 /** One page of applications matching `q` by name, email or job title. Default order is newest first. */
 export async function listApplications(
   params: ListParams<CandidateSortKey>,
@@ -750,25 +772,8 @@ export async function listApplications(
   const user = await requireView('candidates');
   const { q, sort } = params;
   const where: Prisma.JobApplicationWhereInput = scoped<Prisma.JobApplicationWhereInput>(applicationScope(user), {
-    ...(jobId ? { jobId } : {}),
+    ...applicationSearch(q, jobId),
     ...(status ? { status } : {}),
-    ...(q
-      ? {
-          OR: [
-            // One relation filter, so Prisma joins candidates once rather than once per field.
-            {
-              candidate: {
-                OR: [
-                  { firstName: { contains: q, mode: 'insensitive' } },
-                  { lastName: { contains: q, mode: 'insensitive' } },
-                  { email: { contains: q, mode: 'insensitive' } },
-                ],
-              },
-            },
-            { job: { title: { contains: q, mode: 'insensitive' } } },
-          ],
-        }
-      : {}),
   });
 
   return fetchPage(
@@ -786,6 +791,24 @@ export async function listApplications(
         take,
       })
   );
+}
+
+/** Applications per status for the list's tabs, for the same search and job as `listApplications`. */
+export async function getApplicationStatusCounts(
+  q: string,
+  jobId?: string
+): Promise<Record<ApplicationStatus, number>> {
+  const user = await requireView('candidates');
+  const byStatus = await prisma.jobApplication.groupBy({
+    by: ['status'],
+    where: scoped<Prisma.JobApplicationWhereInput>(applicationScope(user), applicationSearch(q, jobId)),
+    _count: { _all: true },
+  });
+  const counts = emptyStatusCounts();
+  for (const row of byStatus) {
+    if (isApplicationStatus(row.status)) counts[row.status] = row._count._all;
+  }
+  return counts;
 }
 
 /** Jobs a candidate can be attached to, newest first. */

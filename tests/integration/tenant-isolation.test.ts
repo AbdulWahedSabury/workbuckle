@@ -10,6 +10,7 @@ import {
   getAdminCounts,
   getApplication,
   getApplicationCv,
+  getApplicationStatusCounts,
   getCandidateInsights,
   getCandidateJobOptions,
   getClient,
@@ -161,9 +162,12 @@ describe('client user of A cannot reach client B', () => {
     // ?job=<B's job>: the scope still applies, so nothing.
     expect((await listApplications(page1, t.jobB.id)).rows).toEqual([]);
     expect((await listApplications(page1, t.jobB.id, 'submitted')).total).toBe(0);
+    expect(await getApplicationStatusCounts('', t.jobB.id)).toMatchObject({ submitted: 0, pending: 0 });
+    expect(await getApplicationStatusCounts('')).toMatchObject({ submitted: 1, pending: 0 });
     // Searching for B's candidate, job or client by name.
     for (const q of ['Bob', 'Bravo job', t.b.name]) {
       expect((await listApplications({ ...page1, q })).rows).toEqual([]);
+      expect(await getApplicationStatusCounts(q)).toMatchObject({ submitted: 0, pending: 0 });
       expect((await listJobs({ ...page1, q })).rows).toEqual([]);
     }
   });
@@ -237,6 +241,7 @@ describe('users of several clients', () => {
     await actAsStoredUser(t.userA.id);
     expect((await listJobs(page1)).rows.map((j) => j.title).sort()).toEqual(['Alpha job', 'Bravo job']);
     expect((await listApplications(page1)).rows.map((r) => r.id).sort()).toEqual([t.subA.id, t.subB.id].sort());
+    expect(await getApplicationStatusCounts('')).toMatchObject({ submitted: 2 });
     // Unsubmitted applications stay with the agency, in every client.
     expect(await getApplication(t.pendingB.id)).toBeNull();
   });
